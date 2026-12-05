@@ -1,4 +1,5 @@
 using Skyblivion.ESReader.Extensions;
+using Skyblivion.OBSLexicalParser.Builds;
 using Skyblivion.OBSLexicalParser.TES4.AST.Block;
 using Skyblivion.OBSLexicalParser.TES4.AST.Code;
 using Skyblivion.OBSLexicalParser.TES5.AST.Block;
@@ -6,6 +7,7 @@ using Skyblivion.OBSLexicalParser.TES5.AST.Code;
 using Skyblivion.OBSLexicalParser.TES5.AST.Scope;
 using Skyblivion.OBSLexicalParser.TES5.Converter;
 using Skyblivion.OBSLexicalParser.TES5.Exceptions;
+using Skyblivion.OBSLexicalParser.TES5.Factory.Functions;
 using Skyblivion.OBSLexicalParser.TES5.Types;
 using System;
 using System.Collections.Generic;
@@ -108,11 +110,11 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
                     }
                 case "ontriggeractor":
                     {
-                        return "OnTriggerEnter";
+                        return "OnTrigger";
                     }
                 case "ontriggermob":
                     {
-                        return "OnTriggerEnter";
+                        return "OnTrigger";
                     }
                 case "onunequip":
                     {
@@ -158,7 +160,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
             { "OnGainLOS", new TES5BasicType[] { TES5BasicType.T_ACTIVEMAGICEFFECT, TES5BasicType.T_ALIAS, TES5BasicType.T_FORM } },
             { "OnGetUp", new TES5BasicType[] { TES5BasicType.T_ACTOR } },
             { "OnGrab", new TES5BasicType[] { TES5BasicType.T_OBJECTREFERENCE } },
-            { "OnHit", new TES5BasicType[] { TES5BasicType.T_OBJECTREFERENCE } },
+            { "OnHit", new TES5BasicType[] { TES5BasicType.T_OBJECTREFERENCE, TES5BasicType.T_ACTIVEMAGICEFFECT } },
             { "OnInit", null },
             { "OnItemAdded", new TES5BasicType[] { TES5BasicType.T_OBJECTREFERENCE } },
             { "OnItemRemoved", new TES5BasicType[] { TES5BasicType.T_OBJECTREFERENCE } },
@@ -349,6 +351,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
                     if (!onUpdateBlockOfNonQuestOrAMEAlreadyPresent)
                     {
                         if (onUpdateAdditionalBlocksOfNonQuestOrAME == null) { throw new NullableException(nameof(onUpdateAdditionalBlocksOfNonQuestOrAME)); }
+                        GetContainerOrGetActionRefFactory.AddBlocksIfNeeded(blockList, modifiedCodeScope.LocalScope, globalScope, onUpdateAdditionalBlocksOfNonQuestOrAME);
                         return onUpdateAdditionalBlocksOfNonQuestOrAME;
                     }
                     return new List<ITES5CodeBlock>();
@@ -372,11 +375,6 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
         {
             TES5FunctionScope onInitFunctionScope = TES5FunctionScopeFactory.CreateFromBlockType(blockType);
             return CreateEventCodeBlock(onInitFunctionScope);
-        }
-
-        public static TES5EventCodeBlock CreateOnInit()
-        {
-            return CreateEventCodeBlock("OnInit");
         }
 
         private void CreateActiveStateBlock(TES5GlobalScope globalScope, out TES5StateCodeBlock state, out TES5EventCodeBlock onUpdate)

@@ -8,7 +8,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Property
     {
         private static readonly Regex
             scriptHeaderAndDeclarationsRegex = new Regex("(?<=^ScriptName [^\r\n]+\r\n)(?<properties>.*?)(?=\r\n(Function|Event|State|Auto State) )", RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.Compiled),
-            scriptFooterAndDeclarationsRegex = new Regex("(?<=;END FRAGMENT CODE - Do not edit anything between this and the begin comment(\r\n)+)(?<properties>.+)", RegexOptions.Singleline | RegexOptions.Compiled),
+            scriptFooterAndDeclarationsRegex = new Regex("""(?<=;END FRAGMENT CODE - Do not edit anything between this and the begin comment(\r\n)+)(?<properties>.+?)(?=\r\nFunction|\z)""", RegexOptions.Singleline | RegexOptions.Compiled),
             declarationRegex = new Regex(@"^[ \t]*(?<dataType>[A-Za-z0-9_]+(\[\])?)(?<property> +Property)? +(?<name>[A-Za-z0-9_]+)(?<initialization>[ \t]*=[ \t]*[^ ;\r\n]+)?(?<attributes>[ \t]+[^;\r\n]+)?(?<comment>;[^\r\n]+)?", RegexOptions.Compiled | RegexOptions.Multiline | RegexOptions.IgnoreCase),
             autoRegex = new Regex(@"\bAuto\b", RegexOptions.Compiled | RegexOptions.IgnoreCase),
             conditionalRegex = new Regex(@"\bConditional\b", RegexOptions.Compiled | RegexOptions.IgnoreCase),

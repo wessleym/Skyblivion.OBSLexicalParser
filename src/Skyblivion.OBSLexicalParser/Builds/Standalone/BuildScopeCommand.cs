@@ -22,12 +22,13 @@ namespace Skyblivion.OBSLexicalParser.Builds.Standalone
             this.esmAnalyzer = esmAnalyzer;
             this.propertyFactory = propertyFactory;
         }
-        
+
         private TES5ScriptHeader CreateHeader(TES4Script script)
         {
             string edid = script.ScriptHeader.ScriptName;
-            ITES5Type type = this.esmAnalyzer.GetScriptTypeByScriptNameFromCache(edid);
-            return scriptHeaderFactory.GetFromCacheOrConstructByBasicType(edid, type, TES5TypeFactory.TES4Prefix, false);
+            bool found;
+            TES5BasicType type = this.esmAnalyzer.GetScriptTypeByScriptNameFromCache(edid, out found);
+            return scriptHeaderFactory.GetFromCacheOrConstructByBasicType(edid, type, TES5TypeFactory.TES4Prefix, false, allowNativeTypeInference: !found);
         }
 
         public TES5GlobalScope Build(string scriptPath, TES5GlobalVariableCollection globalVariables)

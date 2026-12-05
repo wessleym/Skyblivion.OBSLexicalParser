@@ -2,7 +2,7 @@
 
 namespace Dissect.Extensions
 {
-    public static class StackExtensions
+    internal static class StackExtensions
     {
         public static IEnumerable<T> Pop<T>(this Stack<T> stack, int count)
         {

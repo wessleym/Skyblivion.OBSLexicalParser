@@ -21,12 +21,12 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST
             return new TES5ScriptHeader(scriptName, type, scriptNamePrefix, isHidden);
         }
 
-        public TES5ScriptHeader GetFromCacheOrConstructByBasicType(string scriptName, ITES5Type type, string scriptNamePrefix, bool isHidden)
+        public TES5ScriptHeader GetFromCacheOrConstructByBasicType(string scriptName, ITES5Type type, string scriptNamePrefix, bool isHidden, bool allowNativeTypeInference = false)
         {
             TES5ScriptHeader? header = TryGetScriptHeader(scriptName);
             if (header != null) { return header; }
             TES5BasicType? basicType = type as TES5BasicType;
-            if (basicType != null) { type = TES5TypeFactory.MemberByValue(scriptName, basicType); }
+            if (basicType != null) { type = TES5TypeFactory.MemberByValue(scriptName, basicType, allowNativeTypeInference: allowNativeTypeInference); }
             header = Construct(scriptName, type, scriptNamePrefix, isHidden);
             cache.Add(scriptName, header);
             return header;

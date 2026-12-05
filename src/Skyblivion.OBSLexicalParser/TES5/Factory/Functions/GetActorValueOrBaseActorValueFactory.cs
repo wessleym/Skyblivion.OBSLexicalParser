@@ -1,4 +1,3 @@
-using Skyblivion.OBSLexicalParser.Builds;
 using Skyblivion.OBSLexicalParser.TES4.AST.Value;
 using Skyblivion.OBSLexicalParser.TES4.AST.Value.FunctionCall;
 using Skyblivion.OBSLexicalParser.TES5.AST.Code;
@@ -16,11 +15,13 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
     {
         private readonly TES5ReferenceFactory referenceFactory;
         private readonly TES5ObjectCallFactory objectCallFactory;
+        private readonly SpeedMultFactory speedMultFactory;
         private readonly string functionName;
-        public GetActorValueOrBaseActorValueFactory(TES5ReferenceFactory referenceFactory, TES5ObjectCallFactory objectCallFactory, string functionName)
+        public GetActorValueOrBaseActorValueFactory(TES5ReferenceFactory referenceFactory, TES5ObjectCallFactory objectCallFactory, SpeedMultFactory speedMultFactory, string functionName)
         {
             this.referenceFactory = referenceFactory;
             this.objectCallFactory = objectCallFactory;
+            this.speedMultFactory = speedMultFactory;
             this.functionName = functionName;
         }
 
@@ -39,7 +40,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
                     {
                         if (firstArgString.Equals("speed", StringComparison.OrdinalIgnoreCase))
                         {
-                            return SpeedMultFactory.CreateGetActorValue(calledOn, objectCallFactory, function.FunctionCall.FunctionName.Contains("getbaseav", StringComparison.OrdinalIgnoreCase));
+                            return speedMultFactory.CreateGetActorValue(calledOn, function.FunctionCall.FunctionName.Contains("getbaseav", StringComparison.OrdinalIgnoreCase));
                         }
                         return this.objectCallFactory.CreateObjectCall(calledOn, functionName, new TES5ObjectCallArguments() { new TES5String(firstArgString) }, comment: function.Comment);
                     }

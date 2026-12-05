@@ -1,4 +1,3 @@
-using Skyblivion.OBSLexicalParser.Builds;
 using Skyblivion.OBSLexicalParser.TES4.AST.Value;
 using Skyblivion.OBSLexicalParser.TES4.AST.Value.FunctionCall;
 using Skyblivion.OBSLexicalParser.TES5.AST.Code;
@@ -17,11 +16,13 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
         private readonly TES5ReferenceFactory referenceFactory;
         private readonly TES5ValueFactory valueFactory;
         private readonly TES5ObjectCallFactory objectCallFactory;
-        public ModActorValueFactory(TES5ReferenceFactory referenceFactory, TES5ValueFactory valueFactory, TES5ObjectCallFactory objectCallFactory)
+        private readonly SpeedMultFactory speedMultFactory;
+        public ModActorValueFactory(TES5ReferenceFactory referenceFactory, TES5ValueFactory valueFactory, TES5ObjectCallFactory objectCallFactory, SpeedMultFactory speedMultFactory)
         {
             this.valueFactory = valueFactory;
             this.referenceFactory = referenceFactory;
             this.objectCallFactory = objectCallFactory;
+            this.speedMultFactory = speedMultFactory;
         }
 
         public ITES5CodeChunk ConvertFunction(ITES5Referencer calledOn, TES4Function function, TES5CodeScope codeScope, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope)
@@ -96,7 +97,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
             {
                 ITES4ValueString secondArg = functionArguments[1];
                 ITES5Value newSpeedAttribute = this.valueFactory.CreateValue(secondArg, codeScope, globalScope, multipleScriptsScope);
-                return SpeedMultFactory.CreateModActorValueCodeChunks(calledOn, function, newSpeedAttribute, objectCallFactory);
+                return speedMultFactory.CreateModActorValueCodeChunks(calledOn, function, newSpeedAttribute);
             }
             if (TES5ReferenceFactory.IsGlobalVariableActorValueName(firstArgString))
             {

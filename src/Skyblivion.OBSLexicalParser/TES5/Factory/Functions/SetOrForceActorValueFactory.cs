@@ -1,5 +1,4 @@
-﻿using Skyblivion.OBSLexicalParser.Builds;
-using Skyblivion.OBSLexicalParser.TES4.AST.Value;
+﻿using Skyblivion.OBSLexicalParser.TES4.AST.Value;
 using Skyblivion.OBSLexicalParser.TES4.AST.Value.FunctionCall;
 using Skyblivion.OBSLexicalParser.TES5.AST.Code;
 using Skyblivion.OBSLexicalParser.TES5.AST.Object;
@@ -15,14 +14,14 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
     class SetOrForceActorValueFactory : FunctionFactoryBase
     {
         private readonly TES5ValueFactory valueFactory;
-        private readonly TES5ObjectCallFactory objectCallFactory;
         private readonly TES5ReferenceFactory referenceFactory;
-        public SetOrForceActorValueFactory(string tes4FunctionName, string tes5FunctionName, TES5ValueFactory valueFactory, TES5ObjectCallFactory objectCallFactory, TES5ReferenceFactory referenceFactory)
+        private readonly SpeedMultFactory speedMultFactory;
+        public SetOrForceActorValueFactory(string tes4FunctionName, string tes5FunctionName, TES5ValueFactory valueFactory, TES5ObjectCallFactory objectCallFactory, TES5ReferenceFactory referenceFactory, SpeedMultFactory speedMultFactory)
             : base(tes4FunctionName, tes5FunctionName, objectCallFactory)
         {
             this.valueFactory = valueFactory;
-            this.objectCallFactory = objectCallFactory;
             this.referenceFactory = referenceFactory;
+            this.speedMultFactory = speedMultFactory;
         }
 
         public override ITES5CodeChunk ConvertFunction(ITES5Referencer calledOn, TES4Function function, TES5CodeScope codeScope, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope)
@@ -35,14 +34,14 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
             {
                 ITES4ValueString secondArg = functionArguments[1];
                 ITES5Value newSpeedAttribute = this.valueFactory.CreateValue(secondArg, codeScope, globalScope, multipleScriptsScope);
-                return SpeedMultFactory.CreateSetActorValueCodeChunks(calledOn, function, newSpeedAttribute, objectCallFactory);
+                return speedMultFactory.CreateSetActorValueCodeChunks(calledOn, newSpeedAttribute, function);
             }
             if (firstArgString.Equals("Aggression", StringComparison.OrdinalIgnoreCase))
             {
                 ITES4ValueString secondArg = functionArguments[1];
                 object secondArgObject = secondArg.Constant;
                 Nullable<int> secondArgNullableInt = secondArgObject as Nullable<int>;
-                AST.Value.ITES5Value convertedArgument2;
+                ITES5Value convertedArgument2;
                 if (secondArgNullableInt != null)
                 {//WTM:  Change:  This apparently went unnoticed in the PHP version.  The second argument is not always an integer.  Sometimes its a variable reference.
                  //But the value of the variable will not be properly scaled to the values below, so the converted script may operate incorrectly.

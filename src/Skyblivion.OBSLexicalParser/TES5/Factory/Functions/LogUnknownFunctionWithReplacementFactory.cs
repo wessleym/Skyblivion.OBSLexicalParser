@@ -16,9 +16,15 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
             this.replacement = replacement;
         }
 
-        public ITES5CodeChunk ConvertFunction(ITES5Referencer calledOn, TES4Function function, TES5CodeScope codeScope, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope)
+        public ITES5Value CreateLogCallAndGetReplacement(ITES5Referencer calledOn, TES4Function function, TES5CodeScope codeScope, TES5GlobalScope globalScope)
         {
-            return logUnknownFunctionFactory.CreateReplacement(calledOn, function, replacement, codeScope, globalScope);
+            codeScope.AddChunk(logUnknownFunctionFactory.CreateLogCall(calledOn, function, replacement, globalScope));
+            return replacement;
+        }
+
+        ITES5CodeChunk IFunctionFactory.ConvertFunction(ITES5Referencer calledOn, TES4Function function, TES5CodeScope codeScope, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope)
+        {
+            return CreateLogCallAndGetReplacement(calledOn, function, codeScope, globalScope);
         }
     }
 }

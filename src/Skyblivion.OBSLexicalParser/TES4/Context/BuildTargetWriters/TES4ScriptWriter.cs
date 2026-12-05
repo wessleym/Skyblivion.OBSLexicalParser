@@ -75,7 +75,7 @@ namespace Skyblivion.OBSLexicalParser.TES4.Context.BuildTargetWriters
             {
                 if (scriptEditorID.Equals(editorIDGroup.Value.Replace("_", ""), StringComparison.OrdinalIgnoreCase))
                 {
-                    contents = contents.Substring(0, editorIDGroup.Index) + scriptEditorID + contents.Substring(editorIDGroup.Index + editorIDGroup.Length);
+                    contents = string.Concat(contents.AsSpan(0, editorIDGroup.Index), scriptEditorID, contents.AsSpan(editorIDGroup.Index + editorIDGroup.Length));
                 }
                 else
                 {

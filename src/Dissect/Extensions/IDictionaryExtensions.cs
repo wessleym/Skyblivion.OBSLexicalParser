@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Dissect.Extensions
 {
-    public static class IDictionaryExtensions
+    internal static class IDictionaryExtensions
     {
         public static TValue GetOrAdd<TKey, TValue>(this IDictionary<TKey, TValue> dictionary, TKey key, Func<TValue> addValueFactory, out bool containedKey)
         {

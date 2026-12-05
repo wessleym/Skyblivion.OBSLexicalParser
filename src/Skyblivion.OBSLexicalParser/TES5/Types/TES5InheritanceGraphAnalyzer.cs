@@ -3978,13 +3978,6 @@ namespace Skyblivion.OBSLexicalParser.TES5.Types
                 commuteNativeTypes && IsTypeOrExtendsType(baseType.NativeType, extendingType.NativeType);
         }
 
-        public static bool IsNumberTypeOrBoolAndInt(ITES5Type type1, ITES5Type type2)
-        {
-            return (IsNumberType(type1) && IsNumberType(type2)) ||
-                (type1 == TES5BasicType.T_INT && type2 == TES5BasicType.T_BOOL) ||
-                (type1 == TES5BasicType.T_BOOL && type2 == TES5BasicType.T_INT);
-        }
-
         private static bool IsNumberType(ITES5Type type)
         {
             return type == TES5BasicType.T_INT || type == TES5BasicType.T_FLOAT;
@@ -3993,11 +3986,6 @@ namespace Skyblivion.OBSLexicalParser.TES5.Types
         public static bool IsNumberType(ITES5Type type1, ITES5Type type2)
         {
             return IsNumberType(type1) && IsNumberType(type2);
-        }
-
-        public static bool IsTypeOrIsNumberTypeOrBoolAndInt(ITES5Type type1, ITES5Type type2)
-        {
-            return type1.Equals(type2) || IsNumberTypeOrBoolAndInt(type1, type2);
         }
 
         private static TES5BasicType? GetCommonBaseType(TES5BasicType type1, TES5BasicType type2)

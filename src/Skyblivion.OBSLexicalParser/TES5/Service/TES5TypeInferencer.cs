@@ -9,6 +9,7 @@ using Skyblivion.OBSLexicalParser.TES5.AST.Value.Primitive;
 using Skyblivion.OBSLexicalParser.TES5.Exceptions;
 using Skyblivion.OBSLexicalParser.TES5.Types;
 using System;
+using System.Linq;
 
 namespace Skyblivion.OBSLexicalParser.TES5.Service
 {
@@ -72,10 +73,23 @@ namespace Skyblivion.OBSLexicalParser.TES5.Service
                             argumentCastable.ManualCastTo = argumentTargetType;
                         }
                     }
+                    else if (argument.TES5Type == TES5BasicType.T_INT && argumentTargetType == TES5BasicType.T_BOOL)
+                    {
+                        if (argument.TES5Type == TES5BasicType.T_INT && argumentTargetType == TES5BasicType.T_BOOL)
+                        {
+                            int intValue = ((TES5Integer)argument).IntValue;
+                            objectCall.Arguments[argumentIndex] = new TES5Bool(intValue == 0 ? false : intValue == 1 ? true : throw new InvalidOperationException("Unknown boolean conversion: " + intValue));
+                        }
+                        else
+                        {
+                            throw new ConversionException("Unknown argument type conversion: " + argument.TES5Type.OriginalName + " to " + argumentTargetType.OriginalName);
+                        }
+                    }
                     else if (
                         !TES5InheritanceGraphAnalyzer.IsExtending(argument.TES5Type, argumentTargetType) &&
-                        !TES5InheritanceGraphAnalyzer.IsNumberTypeOrBoolAndInt(argument.TES5Type, argumentTargetType) &&
-                        !(argument is TES5None && TES5InheritanceGraphAnalyzer.IsTypeOrExtendsType(argumentTargetType, TES5None.TES5TypeStatic)))
+                        !TES5InheritanceGraphAnalyzer.IsNumberType(argument.TES5Type, argumentTargetType) &&
+                        !(argument is TES5None && TES5InheritanceGraphAnalyzer.IsTypeOrExtendsType(argumentTargetType, TES5BasicType.T_FORM))//Types besides Form are nullable, but this is sufficient for now.
+                        )
                     {
                         throw new ConversionTypeMismatchException("Argument type mismatch at " + objectCall.FunctionName + " index " + argumentIndex + ".  Expected " + argumentTargetType.Name + ".  Found " + argument.TES5Type.OriginalName + " : " + argument.TES5Type.NativeType.OriginalName + ".");
                     }
@@ -89,7 +103,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Service
              * Inference the arguments
              */
             int argumentIndex = 0;
-            foreach (ITES5Value argument in objectCall.Arguments)
+            foreach (ITES5Value argument in objectCall.Arguments.ToArray()/*The collection might be modified below in InferenceTypeOfMethodArgument, so copy it.*/)
             {
                 InferenceTypeOfMethodArgument(objectCall, argument, argumentIndex, function);
                 argumentIndex++;

@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace Skyblivion.OBSLexicalParser.TES4.AST.Value.FunctionCall
 {
-    class TES4Function : ITES4Callable, ITES4CodeChunk, ITES4Value, ITES4CodeChunkContainer
+    class TES4Function : ITES4Function, ITES4Callable, ITES4CodeChunk, ITES4Value, ITES4CodeChunkContainer
     {
         public TES4FunctionCall FunctionCall { get; }
         public TES4FunctionArguments Arguments { get; }
@@ -17,6 +17,8 @@ namespace Skyblivion.OBSLexicalParser.TES4.AST.Value.FunctionCall
             this.Arguments = arguments;
             this.Comment = null;
         }
+
+        public string SimpleOutput => FunctionCall.FunctionName + "(" + string.Join(", ", Arguments.Select(a => a.StringValue)) + ")";
 
         public TES4ApiToken? CalledOn => null;
 

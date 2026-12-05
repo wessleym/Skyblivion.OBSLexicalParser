@@ -21,6 +21,7 @@ using Skyblivion.OBSLexicalParser.TES5.Types;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Skyblivion.OBSLexicalParser.TES5.Factory
 {
@@ -70,7 +71,10 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
                     if (item2Constant == null) { throw new InvalidOperationException("Data was not a constant while converting call to " + function.FunctionCall.FunctionName + "."); }
                     return item2Constant;
                 }
-                bool CheckForTrue() { return !(expression.Operator != TES4ComparisonExpressionOperator.OPERATOR_NOT_EQUAL ^ ((int)GetItem2Data() != 0)); }
+                bool CheckForTrue()
+                {
+                    return ((TES4ComparisonExpressionOperator)expression.Operator).Evaluate(1, (int)GetItem2Data());
+                }
 
 
                 switch (function.FunctionCall.FunctionName.ToLower())
@@ -158,7 +162,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
 
                             return TES5ExpressionFactory.CreateComparisonExpression
                                 (
-                                    this.objectCallFactory.CreateObjectCall(this.referenceFactory.CreateReadReference(function.Arguments[0].StringValue, globalScope, multipleScriptsScope, codeScope.LocalScope), "isDetectedBy", inversedArgument),
+                                    this.objectCallFactory.CreateObjectCall(this.referenceFactory.CreateReadReference(function.Arguments[0].StringValue, globalScope, multipleScriptsScope, codeScope.LocalScope), "IsDetectedBy", inversedArgument),
                                     TES5ComparisonExpressionOperator.OPERATOR_EQUAL,
                                     tes5Bool
                                 );
@@ -201,8 +205,11 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
                                 case 15://Pursue
                                 case 17://Done
                                     {
-                                        //@INCONSISTENCE idk how to check it tbh. We return always true. Think about better representation
-                                        return new TES5Bool(expression.Operator == TES4ComparisonExpressionOperator.OPERATOR_EQUAL);
+                                        LogUnknownFunctionFactory logUnknownFunctionFactory = new LogUnknownFunctionFactory(objectCallFactory);
+                                        TES4FakeFunction fakeFunction = new TES4FakeFunction(function.SimpleOutput + " " + expression.Operator.Name + " " + item2DataInt, function.Comment);
+                                        TES5Bool replacement = new TES5Bool(expression.Operator == TES4ComparisonExpressionOperator.OPERATOR_EQUAL);
+                                        codeScope.AddChunk(logUnknownFunctionFactory.CreateLogCall(TES5ReferenceFactory.CreateReferenceToSelf(globalScope), fakeFunction, replacement, globalScope));
+                                        return replacement;
                                     }
                                 default:
                                     {
@@ -312,7 +319,10 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
                             if (objectCall1 != null && objectCall1.AccessedObject.TES5Type.NativeType == TES5BasicType.T_ACTOR && objectCall1.FunctionName == "GetCurrentPackage")
                             {
                                 LogUnknownFunctionFactory logUnknownFunctionFactory = new LogUnknownFunctionFactory(objectCallFactory);
-                                return logUnknownFunctionFactory.CreateReplacement(objectCall1.AccessedObject, null, new TES5Bool(op != TES5ComparisonExpressionOperator.OPERATOR_EQUAL), codeScope, globalScope);
+                                TES4FakeFunction fakeFunction = new TES4FakeFunction("[Transpiled: " + valueTuple.Item1.OutputSingle + " " + op.Name + " " + valueTuple.Item2.OutputSingle + "]", null);
+                                TES5Bool replacement = new TES5Bool(op != TES5ComparisonExpressionOperator.OPERATOR_EQUAL);
+                                codeScope.AddChunk(logUnknownFunctionFactory.CreateLogCall(objectCall1.AccessedObject, fakeFunction, replacement, globalScope));
+                                return replacement;
                             }
                             TES5Reference? reference1 = valueTuple.Item1 as TES5Reference;
                             if (reference1 != null && reference1.TES5Type.NativeType == TES5BasicType.T_QUEST)

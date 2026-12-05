@@ -1,4 +1,5 @@
 ﻿using Dissect.Extensions;
+using Skyblivion.ESReader.Extensions;
 using Skyblivion.OBSLexicalParser.TES5.Factory.Functions;
 using System;
 using System.Collections.Generic;

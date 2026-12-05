@@ -6,6 +6,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Value.Primitive
     {
         public int IntValue { get; }
         public TES5Integer(int integer)
+            : base(integer)
         {
             this.IntValue = integer;
         }

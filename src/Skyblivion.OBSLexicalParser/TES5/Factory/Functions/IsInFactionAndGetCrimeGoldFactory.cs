@@ -27,7 +27,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
         {
             if (this is GetPCFactionMurderFactory)
             {
-                return logUnknownFunctionWithFalseFactory.ConvertFunction(calledOn, function, codeScope, globalScope, multipleScriptsScope);
+                return logUnknownFunctionWithFalseFactory.CreateLogCallAndGetReplacement(calledOn, function, codeScope, globalScope);
             }
 
             if (function.Comment != null)

@@ -1,4 +1,5 @@
 using Dissect.Extensions;
+using Skyblivion.ESReader.Extensions;
 using Skyblivion.OBSLexicalParser.Builds.QF.Factory;
 using Skyblivion.OBSLexicalParser.Builds.QF.Factory.Map;
 using Skyblivion.OBSLexicalParser.TES5.AST;
@@ -59,7 +60,7 @@ namespace Skyblivion.OBSLexicalParser.Builds.QF
             string[] scriptNames = scripts.Select(s => s.ScriptHeader.EscapedScriptName).ToArray();
             foreach (var kvp in jointScripts)
             {
-                var resultingFragmentName = BuildScopeCommandQFOrTIF.ImproveScriptNameCase(kvp.Key);
+                var resultingFragmentName = kvp.Key;
                 string? correctedScriptName = scriptNames.Where(s => s.StartsWith(resultingFragmentName, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
                 if (correctedScriptName != null) { resultingFragmentName = correctedScriptName.Substring(0, resultingFragmentName.Length); }
                 var subfragmentsTrees = kvp.Value;

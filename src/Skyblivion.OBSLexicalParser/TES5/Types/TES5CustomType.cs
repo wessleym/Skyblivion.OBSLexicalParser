@@ -1,4 +1,3 @@
-using Skyblivion.OBSLexicalParser.Builds;
 using Skyblivion.OBSLexicalParser.Utilities;
 using System;
 using System.Collections.Generic;
@@ -19,12 +18,13 @@ namespace Skyblivion.OBSLexicalParser.TES5.Types
               return false;
           });
 
-        public TES5CustomType(string originalName, string prefix, TES5BasicType nativeType)
+        public TES5CustomType(string originalName, string prefix, TES5BasicType nativeType, bool allowNativeTypeInference)
         {
             this.Value = NameTransformer.Limit(originalName, prefix);
             this.prefix = prefix;
             this.OriginalName = originalName;
             this.NativeType = nativeType;
+            this.AllowNativeTypeInference = allowNativeTypeInference;
             //qt = new ReflectionClass(get_class(this));//WTM:  Change:  Unused
             //this.constants = qt.getConstants();
         }
@@ -59,7 +59,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Types
 
         public bool AllowInference => false;
 
-        public bool AllowNativeTypeInference => true;
+        public bool AllowNativeTypeInference { get; }
 
         public string OriginalName { get; }
     }

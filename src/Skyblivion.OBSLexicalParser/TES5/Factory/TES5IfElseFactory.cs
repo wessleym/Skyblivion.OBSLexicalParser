@@ -23,9 +23,9 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
         {
             return new TES5IfElseChain(ifClause, elseIfClauses: elseIfClauses, elseClause: elseClause);
         }
-        public static TES5IfElseChain CreateIfElseChain(ITES5Value ifCondition, TES5LocalScope parentScope)
+        public static TES5IfElseChain CreateIfElseChain(ITES5Value ifCondition, TES5LocalScope parentScope, TES5ElseClause? elseClause = null)
         {
-            return CreateIfElseChain(CreateIfElseClause(ifCondition, parentScope));
+            return CreateIfElseChain(CreateIfElseClause(ifCondition, parentScope), elseClause: elseClause);
         }
         public static TES5IfElseChain CreateIfElseChain(ITES5Value ifCondition, TES5CodeScope codeScope)
         {

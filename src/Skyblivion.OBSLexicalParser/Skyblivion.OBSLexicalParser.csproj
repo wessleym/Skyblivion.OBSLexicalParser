@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-    <DefineConstants>TRACE;DEBUG;LOGEXCEPTIONS;PRESERVECASES</DefineConstants>
+    <DefineConstants>TRACE;DEBUG;LOGEXCEPTIONS;PRESERVECASES;NEWBT</DefineConstants>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">

@@ -36,7 +36,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Property
         public bool ValueEquals(TES5Float tes5Float)
         {
             TES5Float otherFloat = (TES5Float)assignation.Value;
-            return tes5Float.Value == otherFloat.Value;
+            return tes5Float.FloatValue == otherFloat.FloatValue;
         }
     }
 }

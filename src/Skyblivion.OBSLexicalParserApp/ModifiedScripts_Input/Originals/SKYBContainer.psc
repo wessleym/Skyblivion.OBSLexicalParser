@@ -5,7 +5,7 @@ Compiled : 2017-07-13 01:15:27
 User     : jenkins
 Computer : vps409760
 /;
-scriptName SKYBContainer extends Quest
+ScriptName SKYBContainer Extends Quest
 
 ;-- Properties --------------------------------------
 Bool property isMurderer_p = false auto

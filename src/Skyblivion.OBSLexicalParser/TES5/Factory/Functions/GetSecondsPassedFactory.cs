@@ -60,7 +60,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
                 scriptBaseType == TES5BasicType.T_ACTIVEMAGICEFFECT ? "GetSecondsPassedByActiveEffect" :
                 throw new ConversionException("Unknown GetSecondsPassed Type: " + scriptBaseType.Name);
             TES5ObjectCall getSecondsPassed = this.objectCallFactory.CreateObjectCall(TES5StaticReferenceFactory.Create(TES5BasicType.T_SKYBFormUtility), functionName, arguments: [fixedCalledOn], comment: function.Comment);
-            TES5Reference secondsPassed = TES5LocalVariableFactory.CreateWithInitialization(TES5BasicType.T_FLOAT, secondsPassedName, getSecondsPassed, parentScope);
+            TES5Reference secondsPassed = TES5LocalVariableFactory.CreateWithInitializationAndAddToCodeScope(TES5BasicType.T_FLOAT, secondsPassedName, getSecondsPassed, parentScope);
             return secondsPassed;
             //Fourth attempt:
             //return logUnknownFunctionFactory.CreateReplacement(calledOn, function, new TES5Integer(1000), codeScope, globalScope);

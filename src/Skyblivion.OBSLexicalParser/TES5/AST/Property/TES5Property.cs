@@ -23,12 +23,13 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Property
         private TES5ScriptHeader? trackedScript;
         public Nullable<int> TES4FormID { get; }
         private readonly Nullable<int> tes5FormID;
+        private readonly bool variable;
         private readonly List<TES5Comment> comments;///See <see cref="AddComment"/> for why a List is used instead of a single TES5Comment.
-        public TES5Property(string name, ITES5Type propertyType, string? referenceEDID, Nullable<int> tes4FormID, Nullable<int> tes5FormID)
+        public TES5Property(string name, ITES5Type propertyType, string? referenceEDID, Nullable<int> tes4FormID, Nullable<int> tes5FormID, bool variable = false)
         {
             this.IsPlayerRef = name == TES5PlayerReference.PlayerRefName && propertyType == TES5PlayerReference.TES5TypeStatic && referenceEDID == TES5PlayerReference.PlayerRefName;
             this.OriginalName = name;
-            this.AllowNameTransformation = !this.IsPlayerRef;
+            this.AllowNameTransformation = !variable && !this.IsPlayerRef;
             this.Name = AllowNameTransformation ? AddPropertyNameSuffix(PapyrusCompiler.FixReferenceName(name)) : name;
             this.propertyType = propertyType;
             this.Conditional = propertyType == TES5BasicType.T_BOOL || propertyType == TES5BasicType.T_INT || propertyType == TES5BasicType.T_FLOAT;//https://ck.uesp.net/wiki/GetVMQuestVariable
@@ -36,6 +37,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Property
             this.ReferenceEDID = referenceEDID;
             this.TES4FormID = tes4FormID;
             this.tes5FormID = tes5FormID;
+            this.variable = variable;
             this.trackedScript = null;
             this.comments = new List<TES5Comment>();
         }
@@ -53,7 +55,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Property
             string propertyTypeName = this.TES5Type.OutputSingle;
             //Todo - Actually differentiate between properties which need and do not need to be conditional
             string propertyName = propertyNameMaxLength != null ? this.Name.PadRight(propertyNameMaxLength.Value) : Name;
-            string output = propertyTypeName + " Property " + propertyName + " Auto" + (allowConditionalProperties && Conditional ? " Conditional" : "");
+            string output = propertyTypeName + " " + (!variable ? "Property " : "") + propertyName + (!variable ? " Auto" : "") + (allowConditionalProperties && Conditional ? " Conditional" : "");
             /*if (TES5InheritanceGraphAnalyzer.IsTypeOrExtendsType(this.TES5Type, originalPropertyType))
             {//If type has not been changed
                 if (TES4FormID != null)

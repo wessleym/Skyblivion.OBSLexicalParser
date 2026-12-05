@@ -1,5 +1,6 @@
 using Skyblivion.OBSLexicalParser.Builds;
 using Skyblivion.OBSLexicalParser.TES4.AST.Block;
+using Skyblivion.OBSLexicalParser.TES4.AST.Value.FunctionCall;
 using Skyblivion.OBSLexicalParser.TES5.AST.Block;
 using Skyblivion.OBSLexicalParser.TES5.AST.Code;
 using Skyblivion.OBSLexicalParser.TES5.AST.Code.Branch;
@@ -13,6 +14,7 @@ using Skyblivion.OBSLexicalParser.TES5.AST.Value.Primitive;
 using Skyblivion.OBSLexicalParser.TES5.Context;
 using Skyblivion.OBSLexicalParser.TES5.Exceptions;
 using Skyblivion.OBSLexicalParser.TES5.Factory;
+using Skyblivion.OBSLexicalParser.TES5.Factory.Functions;
 using Skyblivion.OBSLexicalParser.TES5.Types;
 using System;
 using System.Collections.Generic;
@@ -42,23 +44,25 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
                     {
                         TES5ObjectCall registerForSingleUpdate = this.objectCallFactory.CreateRegisterForSingleUpdate(codeScope, globalScope);
                         codeScope.AddChunk(registerForSingleUpdate);
-                        if (globalScope.ScriptHeader.ScriptType.NativeType == TES5BasicType.T_QUEST)
+                        bool isQuest = globalScope.ScriptHeader.ScriptType.NativeType == TES5BasicType.T_QUEST;
+                        bool isActiveMagicEffect = globalScope.ScriptHeader.ScriptType.NativeType == TES5BasicType.T_ACTIVEMAGICEFFECT;
+                        if (isQuest || isActiveMagicEffect)
                         {
-                            TES5EventCodeBlock onInitBlock = TES5BlockFactory.CreateOnInit();
+                            TES5EventCodeBlock eventCodeBlock = TES5BlockFactory.CreateEventCodeBlock(isQuest ? "OnInit" : "OnEffectStart");
                             Nullable<float> timerInterval = globalScope.GetTimerIntervalIfNoQuestDelayTime(out _);
                             if (timerInterval != null)
                             {
-                                TES5ReferenceFactory.CreateTimerInterval(onInitBlock.CodeScope, timerInterval.Value);
+                                TES5ReferenceFactory.CreateTimerInterval(eventCodeBlock.CodeScope, timerInterval.Value);
                             }
-                            onInitBlock.AddChunk(registerForSingleUpdate);
-                            blockList.Add(onInitBlock);
+                            eventCodeBlock.AddChunk(registerForSingleUpdate);
+                            blockList.Add(eventCodeBlock);
                         }
                         break;
                     }
 
                 case "menumode":
                     {
-                        TES5ComparisonExpression menuComparisonExpression = GetMenuComparisonExpression(block.BlockParameterList.Count > 0 ? int.Parse(block.BlockParameterList[0].BlockParameter) : null);
+                        ITES5Value menuComparisonExpression = GetMenuComparisonExpression(block.BlockParameterList.Count > 0 ? int.Parse(block.BlockParameterList[0].BlockParameter) : null, codeScope, globalScope);
                         codeScope = SetUpIfElseChain(blockFunctionScope, codeScope, menuComparisonExpression);
                         accountedForParameter = true;//Skyrim handles menus differently than Oblivion's MenuType.
                         break;
@@ -66,10 +70,10 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
 
                 case "onactivate":
                     {
-                        TES5EventCodeBlock onInitBlock = TES5BlockFactory.CreateOnInit();
+                        TES5EventCodeBlock onLoadBlock = TES5BlockFactory.CreateEventCodeBlock("OnLoad");
                         TES5ObjectCall function = this.objectCallFactory.CreateObjectCall(TES5ReferenceFactory.CreateReferenceToSelf(globalScope), "BlockActivation");
-                        onInitBlock.AddChunk(function);
-                        blockList.Add(onInitBlock);
+                        onLoadBlock.AddChunk(function);
+                        blockList.Add(onLoadBlock);
                         //WTM:  Change:  Added:  The following scripts erroneously add a parameter to their OnActivate block:
                         //MS11BradonCorpse, SE01WaitingRoomScript, SE02LoveLetterScript, SE08Xeddefen03DoorSCRIPT, SE08Xeddefen05DoorSCRIPT, SE32TombEpitaph01SCRIPT, SEHillofSuicidesSCRIPT, SEXidPuzButton1, SEXidPuzButton2, SEXidPuzButton3, SEXidPuzButton4, SEXidPuzButtonSCRIPT, SEXidPuzHungerSCRIPT, XPEbroccaCrematorySCRIPT
                         //But OnActivate does not take a parameter.  I'm trying to use the author's intended parameter instead of just ignoring it.
@@ -247,7 +251,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
                         TES5LocalScope localScope = codeScope.LocalScope;
                         ITES5VariableOrProperty activator = localScope.GetVariableWithMeaning(TES5LocalVariableParameterMeaning.ACTIVATOR);
                         TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeRoot(blockFunctionScope);
-                        TES5Reference referenceToCastedVariable = TES5LocalVariableFactory.CreateWithInitialization(TES5BasicType.T_ACTOR, "akAsActor", activator, newCodeScope);
+                        TES5Reference referenceToCastedVariable = TES5LocalVariableFactory.CreateWithInitializationAndAddToCodeScope(TES5BasicType.T_ACTOR, "akAsActor", activator, newCodeScope);
                         TES5ComparisonExpression expression = TES5ExpressionFactory.CreateComparisonExpression(referenceToCastedVariable, TES5ComparisonExpressionOperator.OPERATOR_NOT_EQUAL, new TES5None());
                         TES5CodeScope outerBranchCode = TES5CodeScopeFactory.CreateCodeScopeRoot(blockFunctionScope);
                         outerBranchCode.LocalScope.CopyVariablesFrom(localScope);
@@ -323,10 +327,13 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
             return SetUpIfElseChain(block, codeScope, blockFunctionScope, codeScope.LocalScope.GetVariableWithMeaning(meaning), globalScope, multipleScriptsScope);
         }
 
-        private TES5ComparisonExpression GetMenuComparisonExpression(Nullable<int> menuModeArgument)
+        private ITES5Value GetMenuComparisonExpression(Nullable<int> menuModeArgument, TES5CodeScope codeScope, TES5GlobalScope globalScope)
         {
+            if (menuModeArgument == null)
+            {
+                return new TES5Bool(true);
+            }
             string? isMenuOpenArgument =
-                menuModeArgument == null ? null :
                 menuModeArgument == 1 ? "MessageBoxMenu" :
                 menuModeArgument == 1002 ? "InventoryMenu" :
                 menuModeArgument == 1012 ? "Sleep/Wait Menu" :
@@ -337,15 +344,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
                 menuModeArgument == 1034 ? "PersuasionMenu"/*Skyrim has no persuasion menu, so the generated Papyrus will always return false.*/ :
                 menuModeArgument == 1040 ? "Crafting Menu" :
                 throw new InvalidOperationException("Unknown " + nameof(menuModeArgument) + ": " + menuModeArgument);
-            TES5ObjectCall objectCall;
-            if (isMenuOpenArgument == null)
-            {
-                objectCall = this.objectCallFactory.CreateObjectCall(TES5StaticReferenceFactory.Utility, "IsInMenuMode");
-            }
-            else
-            {
-                objectCall = this.objectCallFactory.CreateObjectCall(TES5StaticReferenceFactory.UI, "IsMenuOpen", arguments: [new TES5String(isMenuOpenArgument)]);
-            }
+            TES5ObjectCall objectCall = this.objectCallFactory.CreateObjectCall(TES5StaticReferenceFactory.UI, "IsMenuOpen", arguments: [new TES5String(isMenuOpenArgument)]);
             return TES5ExpressionFactory.CreateTrueBooleanExpression(objectCall);
         }
     }

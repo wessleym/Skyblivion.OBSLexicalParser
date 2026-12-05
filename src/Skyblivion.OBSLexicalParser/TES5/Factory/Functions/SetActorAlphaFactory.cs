@@ -11,10 +11,12 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
     {
         private readonly TES5ValueFactory valueFactory;
         private readonly TES5ObjectCallFactory objectCallFactory;
-        public SetActorAlphaFactory(TES5ValueFactory valueFactory, TES5ObjectCallFactory objectCallFactory)
+        private readonly LogUnknownFunctionFactory logUnknownFunctionFactory;
+        public SetActorAlphaFactory(TES5ValueFactory valueFactory, TES5ObjectCallFactory objectCallFactory, LogUnknownFunctionFactory logUnknownFunctionFactory)
         {
             this.valueFactory = valueFactory;
             this.objectCallFactory = objectCallFactory;
+            this.logUnknownFunctionFactory = logUnknownFunctionFactory;
         }
 
         public ITES5CodeChunk ConvertFunction(ITES5Referencer calledOn, TES4Function function, TES5CodeScope codeScope, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope)
@@ -26,7 +28,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
                 this.valueFactory.CreateValue(argument0, codeScope, globalScope, multipleScriptsScope),
                 new TES5Bool(true)
             };
-            return this.objectCallFactory.CreateObjectCall(calledOn, "SetAlpha", functionArgs, comment: function.Comment);
+            return this.objectCallFactory.CreateObjectOrLogCall(calledOn, "SetAlpha", functionArgs, function, logUnknownFunctionFactory, globalScope);
         }
     }
 }

@@ -44,12 +44,10 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
 
         private TES5FunctionCodeBlock GetGetArmorRatingOfWornFormFunctionCodeBlock(ITES5Referencer calledOn, TES4Comment? comment)
         {
-            TES5FunctionScope functionScope = new TES5FunctionScope(functionName);
-            TES5FunctionCodeBlock functionCodeBlock = new TES5FunctionCodeBlock(functionScope, TES5CodeScopeFactory.CreateCodeScopeRoot(functionScope), TES5BasicType.T_INT, false, false);
             TES5SignatureParameter slotMaskParameter = new TES5SignatureParameter("slotMask", TES5BasicType.T_INT, true);
-            functionCodeBlock.FunctionScope.AddParameter(slotMaskParameter);
+            TES5FunctionCodeBlock functionCodeBlock = TES5FunctionCodeBlockFactory.Create(functionName, TES5BasicType.T_INT, [slotMaskParameter]);
             TES5ObjectCall getWornFormObjectCall = GetGetWornFormObjectCall(calledOn, TES5ReferenceFactory.CreateReferenceToVariableOrProperty(slotMaskParameter));
-            TES5Reference wornFormVariableReference = TES5LocalVariableFactory.CreateWithInitialization(TES5BasicType.T_ARMOR, "wornForm", getWornFormObjectCall, functionCodeBlock.CodeScope);
+            TES5Reference wornFormVariableReference = TES5LocalVariableFactory.CreateWithInitializationAndAddToCodeScope(TES5BasicType.T_ARMOR, "wornForm", getWornFormObjectCall, functionCodeBlock.CodeScope);
             functionCodeBlock.AddChunk(new TES5Return(objectCallFactory.CreateObjectCall(wornFormVariableReference, "GetArmorRating", comment: comment)));
             return functionCodeBlock;
         }

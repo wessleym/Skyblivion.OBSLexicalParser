@@ -9,6 +9,7 @@ using Skyblivion.OBSLexicalParser.TES5.Exceptions;
 using Skyblivion.OBSLexicalParser.TES5.Factory;
 using Skyblivion.OBSLexicalParser.TES5.Types;
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -26,8 +27,8 @@ namespace Skyblivion.OBSLexicalParser.TES4.Context
         private readonly TES5ScriptHeaderFactory scriptHeaderFactory;
         private Lazy<ESCollection>? esmLazy = null;
         private ESCollection ESM { get { if (esmLazy == null) { throw new NullableException(nameof(esmLazy)); } return esmLazy.Value; } }
-        private readonly Lazy<Dictionary<string, ITES5Type>> scriptTypesLazy;
-        private Dictionary<string, ITES5Type> ScriptTypes => scriptTypesLazy.Value;
+        private readonly Lazy<Dictionary<string, TES5BasicType>> scriptTypesLazy;
+        private Dictionary<string, TES5BasicType> ScriptTypes => scriptTypesLazy.Value;
         private readonly Lazy<TES5GlobalVariableCollection> globalVariablesLazy;
         public TES5GlobalVariableCollection GlobalVariables => globalVariablesLazy.Value;
         private readonly Dictionary<string, ITES5Type> edidLowerCache = new Dictionary<string, ITES5Type>(StringComparer.OrdinalIgnoreCase);
@@ -35,7 +36,7 @@ namespace Skyblivion.OBSLexicalParser.TES4.Context
         {
             this.scriptHeaderFactory = scriptHeaderFactory;
             esmLazy = new Lazy<ESCollection>(tes4CollectionFactory);
-            scriptTypesLazy = new Lazy<Dictionary<string, ITES5Type>>(GetScriptTypes);
+            scriptTypesLazy = new Lazy<Dictionary<string, TES5BasicType>>(GetScriptTypes);
             globalVariablesLazy = new Lazy<TES5GlobalVariableCollection>(GetGlobalVariables);
             if (!loadLazily) { LoadLazyObjects(); }
         }
@@ -58,18 +59,20 @@ namespace Skyblivion.OBSLexicalParser.TES4.Context
             return ESCollectionFactory.Create(DataDirectory.ESMDirectoryPath, DataDirectory.TES4GameFileName);
         }
 
-        private Dictionary<string, ITES5Type> GetScriptTypes()
+        private Dictionary<string, TES5BasicType> GetScriptTypes()
         {
-            Dictionary<string, ITES5Type> scriptTypes = new Dictionary<string, ITES5Type>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, TES5BasicType> scriptTypes = new Dictionary<string, TES5BasicType>(StringComparer.OrdinalIgnoreCase);
             IEnumerable<ESRecord> scpts = ESM.GetGrupRecords(TES4RecordType.SCPT);
             foreach (ESRecord scpt in scpts)
             {
-                string schr = scpt.GetSubrecord("SCHR").ToString();
+                byte[] schr = scpt.GetSubrecord("SCHR").Bytes;
                 string edid = scpt.GetSubrecord("EDID").ToStringTrim();
                 if (edid == "") { throw new InvalidOperationException("EDID was empty."); }//WTM:  Note:  I doubt this will ever happen.
-                ITES5Type scriptType;
-                bool isQuest = ((int)schr[16]) != 0;
-                bool isActiveMagicEffect = ((int)schr[17]) != 0;
+                uint schrType = BinaryPrimitives.ReadUInt32LittleEndian(schr.AsSpan(16, 4));
+                TES5BasicType scriptType;
+                bool isObject = schrType == 0;
+                bool isQuest = schrType == 1;
+                bool isActiveMagicEffect = schrType == 0x100;
                 if (isQuest)
                 {
                     scriptType = TES5BasicType.T_QUEST;
@@ -78,17 +81,13 @@ namespace Skyblivion.OBSLexicalParser.TES4.Context
                 {
                     scriptType = TES5BasicType.T_ACTIVEMAGICEFFECT;
                 }
-                else
+                else if (isObject)
                 {
-                    scriptType =
-                        //WTM:  Change:  Special Case:
-                        edid == "Dark09SkeletonSuicideSCRIPT" ? TES5BasicType.T_ACTOR ://Compilation fails without this.
-                        TES5BasicType.T_OBJECTREFERENCE;
+                    ESRecord[] tes4Records = GetRecordsBySCRI(scpt.FormID);
+                    TES5BasicType? scriptTypeNullable = GetActorOrObjectReferenceTypeByRecords(tes4Records);
+                    if (scriptTypeNullable == null) { continue; }
+                    scriptType = scriptTypeNullable;
                     /*
-                    //WTM:  Change:  Replaced above with the below:
-                    TES4LoadedRecord[] tes4Records = GetRecordsBySCRI(scpt.GetFormId());
-                    ITES5Type? esmType = GetTypeByRecords(tes4Records, edid, edid, TypeMapperMode.CompatibilityForScripts);
-                    scriptType = esmType != null ? esmType : TES5BasicType.T_FORM;
                     //WTM:  Change:  Added:
                     //The below Oblivion script files do not exist.
                     //Compilation will fail for any script that tries to declare properties by these names.
@@ -97,6 +96,10 @@ namespace Skyblivion.OBSLexicalParser.TES4.Context
                         scriptType = scriptType.NativeType;
                     }
                     */
+                }
+                else
+                {
+                    throw new InvalidOperationException("Unknown SCHR type: " + schrType);
                 }
                 scriptTypes.Add(edid, scriptType);
             }
@@ -200,52 +203,47 @@ namespace Skyblivion.OBSLexicalParser.TES4.Context
             if (tes4Records.Count == 0) { return null; }
             TES5BasicType[] tes5Types = tes4Records.Select(r =>
             {
-                TES5BasicType basicType = TypeMapper.GetTES5BasicType(r.RecordType);
+                TES5BasicType? basicType = TypeMapper.GetTES5BasicTypeOrNull(r.RecordType);
                 return basicType;
-            }).ToArray();
+            }).Where(type => type != null).ToArray()!;
+            if (tes5Types.Length == 0) { return null; }
             TES5BasicType commonBaseType = TES5InheritanceGraphAnalyzer.GetCommonBaseType(tes5Types);
             return commonBaseType;
         }
 
-        private static ITES5Type? GetTypeByRecords(IReadOnlyList<ESRecord> tes4Records, string? scriptName)
+        private static ITES5Type? GetTypeByRecords(IReadOnlyList<ESRecord> esRecords, string? scriptName)
         {
-            TES5BasicType? commonBaseType = GetCommonBaseTES5Type(tes4Records);
+            TES5BasicType? commonBaseType = GetCommonBaseTES5Type(esRecords);
             if (commonBaseType == null) { return null; }
-            ITES5Type tes5Type;
-            if (scriptName != null)
-            {
-                tes5Type = TES5TypeFactory.MemberByValue(scriptName, commonBaseType);
-            }
-            else
-            {
-                tes5Type = commonBaseType;
-            }
-            return tes5Type;
+            return scriptName != null ? TES5TypeFactory.MemberByValue(scriptName, commonBaseType) : commonBaseType;
+        }
+
+        private static TES5BasicType? GetActorOrObjectReferenceTypeByRecords(IReadOnlyList<ESRecord> esRecords)
+        {
+            return esRecords.Count > 0 ?
+                (esRecords.All(r => r.RecordType == ESRecordType.NPC_ || r.RecordType == TES4RecordType.CREA || r.RecordType == TES4RecordType.LVLC) ? TES5BasicType.T_ACTOR : TES5BasicType.T_OBJECTREFERENCE) :
+                null;
         }
 
         public ITES5Type? GetTypeByEDIDWithFollow(string edid, bool followName, bool useScriptTypeCache = true)
         {
             string? scriptName;
             ESRecord[] records = TryGetRecordsByEDIDFollowNAMEAndLookUpSCRIIfNeeded(edid, followName, out scriptName);
-            if (useScriptTypeCache && scriptName != null) { return GetScriptTypeByScriptNameFromCache(scriptName); }
+            if (useScriptTypeCache && scriptName != null) { return GetScriptTypeByScriptNameFromCache(scriptName, out _); }
             return GetTypeByRecords(records, scriptName);
         }
 
         /*
              * @throws ConversionException
         */
-        public ITES5Type GetScriptTypeByScriptNameFromCache(string scriptName)
+        public TES5BasicType GetScriptTypeByScriptNameFromCache(string scriptName, out bool found)
         {
-            ITES5Type? value;
-            if (ScriptTypes.TryGetValue(scriptName, out value)) { return value; }
+            TES5BasicType? value;
+            if (ScriptTypes.TryGetValue(scriptName, out value)) { found = true; return value; }
             string scriptNameNoPoundSymbols = scriptName.Replace("#", "");
-            if (ScriptTypes.TryGetValue(scriptNameNoPoundSymbols, out value)) { return value; }
-            throw new ConversionException("Script " + scriptName + " not found in ESM - cannot find its script type.");
-        }
-
-        public TES5BasicType GetScriptNativeTypeByScriptNameFromCache(string scriptName)
-        {
-            return GetScriptTypeByScriptNameFromCache(scriptName).NativeType;
+            if (ScriptTypes.TryGetValue(scriptNameNoPoundSymbols, out value)) { found = true; return value; }
+            found = false;
+            return TES5BasicType.T_OBJECTREFERENCE;
         }
 
         private ESRecord? TryGetRecordByEDIDAndFollowNAME(string edid, bool followName, bool throwException)
@@ -370,7 +368,15 @@ namespace Skyblivion.OBSLexicalParser.TES4.Context
                             tes5Type = TypeMapper.GetTES5BasicType(record.RecordType, out _);
                         }
                         */
-                        tes5Type = TypeMapper.GetTES5BasicType(record.RecordType);
+                        TES5BasicType? tes5TypeNullable = TypeMapper.GetTES5BasicTypeOrNull(record.RecordType);
+                        if (tes5TypeNullable == null)
+                        {
+                            tes5TypeNullable =
+                                record.RecordType == TES4RecordType.BSGN && edid == "BirthSignApprentice" ? TES5BasicType.T_OBJECTREFERENCE :
+                                record.RecordType == TES4RecordType.SCPT && edid == "Timer" ? TES5BasicType.T_INT :
+                                throw new ConversionException(record.RecordType.Name + " could not be converted to Skyrim.");
+                        }
+                        tes5Type = tes5TypeNullable;
                         //It seems Oblivion.esm's scroll BOOK records are now SCRL records in Skyblivion.esm with the same form ID.
                         if (tes5Type == TES5BasicType.T_BOOK && edid.Contains("scroll", StringComparison.OrdinalIgnoreCase) &&
                             !(edid == "MG05FingersScroll" || edid == "TG11ElderScroll" || edid == "TG04ElderScrollsHistory")/*These actually are BOOKs.*/)

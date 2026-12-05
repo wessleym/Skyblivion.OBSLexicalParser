@@ -1,5 +1,6 @@
 ﻿using Dissect.Extensions;
 using Skyblivion.ESReader;
+using Skyblivion.ESReader.Extensions;
 using Skyblivion.OBSLexicalParser.Builds;
 using Skyblivion.OBSLexicalParser.Data;
 using Skyblivion.OBSLexicalParser.TES5.AST;
@@ -48,7 +49,7 @@ namespace Skyblivion.OBSLexicalParser.TES4.Context.BuildTargetWriters
 
         private static void Write(IBuildTarget qfBuildTarget, IBuildTarget tifBuildTarget, ESRecord record, StageIndexAndLogIndex? stageIndexAndLogIndex, IReadOnlyList<string> aliases)
         {
-            if (!aliases.Any()) { return; }
+            if (aliases.Count == 0) { return; }
 #if !NEWBT
             bool playerRefFound = false;
             aliases = aliases.Where(a =>
@@ -64,7 +65,7 @@ namespace Skyblivion.OBSLexicalParser.TES4.Context.BuildTargetWriters
             string aliasesPath = buildTarget.GetSourcePath() + fileNameNoExt + ".references";
             string contents = string.Join("\r\n", aliases)
 #if !NEWBT
-                + (playerRefFound && aliases.Any() ? "\r\n" : "") + "\r\n\r\n"
+                + (playerRefFound && aliases.Count > 0 ? "\r\n" : "") + "\r\n\r\n"
 #endif
                 ;
             FileSystemEntryUtility.WriteAllTextOrThrowIfExists(aliasesPath, contents);

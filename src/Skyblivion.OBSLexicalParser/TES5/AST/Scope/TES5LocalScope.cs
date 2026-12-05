@@ -1,5 +1,6 @@
 using Skyblivion.OBSLexicalParser.TES5.AST.Property;
 using Skyblivion.OBSLexicalParser.TES5.Context;
+using Skyblivion.OBSLexicalParser.TES5.Exceptions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,6 +31,10 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Scope
 
         public void AddVariable(ITES5LocalVariable localVariable)
         {
+            if (TryGetVariable(localVariable.Name) != null)
+            {
+                throw new ConversionException("The variable name " + localVariable.Name + " already existed.");
+            }
             this.localVariables.Add(localVariable);
         }
 

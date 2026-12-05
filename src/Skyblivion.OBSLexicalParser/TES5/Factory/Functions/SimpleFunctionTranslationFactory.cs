@@ -11,8 +11,8 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
         private readonly TES5ObjectCallArgumentsFactory objectCallArgumentsFactory;
         public SimpleFunctionTranslationFactory(TES5ObjectCallFactory objectCallFactory, TES5ObjectCallArgumentsFactory objectCallArgumentsFactory)
         {
-            this.objectCallArgumentsFactory = objectCallArgumentsFactory;
             this.objectCallFactory = objectCallFactory;
+            this.objectCallArgumentsFactory = objectCallArgumentsFactory;
         }
 
         public ITES5CodeChunk ConvertFunction(ITES5Referencer calledOn, TES4Function function, TES5CodeScope codeScope, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope, string newFunctionName)

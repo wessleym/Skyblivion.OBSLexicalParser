@@ -1,3 +1,4 @@
+using Skyblivion.OBSLexicalParser.Builds;
 using Skyblivion.OBSLexicalParser.TES5.AST.Block;
 using Skyblivion.OBSLexicalParser.TES5.AST.Code;
 using Skyblivion.OBSLexicalParser.TES5.AST.Object;
@@ -104,7 +105,9 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Scope
 
         public IEnumerable<string> GetOutput(bool allowConditionalProperties)
         {
-            return (propertiesAndComments.Count > 0 || functions.Count > 0 ? new string[] { "" } : []).Concat(GetFormatttedPropertiesAndComments(allowConditionalProperties)).Concat(functions.SelectMany(o => o.Output));
+            return
+                (propertiesAndComments.Count > 0 ? new string[] { "" }.Concat(GetFormatttedPropertiesAndComments(allowConditionalProperties)) : [])
+                .Concat(functions.Count > 0 ? new string[] { "" }.Concat(functions.SelectMany(o => o.Output)) : []);
         }
 
         private TES5Property? TryGetPropertyByName(string propertyName, bool throwException)

@@ -73,6 +73,10 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Code
                         valueOutput += " as " + this.Reference.TES5Type.OutputSingle;
                     }
                 }
+                if (Reference.TES5Type == TES5BasicType.T_INT && Value.TES5Type == TES5BasicType.T_INT && valueOutput.EndsWith(".0"))
+                {
+                    valueOutput = valueOutput.Substring(0, valueOutput.Length - 2);
+                }
                 return " = " + valueOutput + CommentString;
             }
         }

@@ -15,7 +15,6 @@ using Skyblivion.OBSLexicalParser.TES5.Types;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection.Metadata;
 using System.Text.RegularExpressions;
 
 namespace Skyblivion.OBSLexicalParser.TES5.Factory
@@ -309,7 +308,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
             var tes5FloatInterval = new TES5Float(interval);
             if (timerIntervalVariable == null)
             {
-                return TES5LocalVariableFactory.CreateWithInitialization(TES5BasicType.T_FLOAT, timerIntervalName, tes5FloatInterval, parentScope);
+                return TES5LocalVariableFactory.CreateWithInitializationAndAddToCodeScope(TES5BasicType.T_FLOAT, timerIntervalName, tes5FloatInterval, parentScope);
             }
             var initialization = timerIntervalVariable as TES5LocalVariableInitialization;
             if (initialization == null)

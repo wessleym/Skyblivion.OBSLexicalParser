@@ -1,25 +1,15 @@
-using Skyblivion.OBSLexicalParser.TES4.AST.Value.FunctionCall;
-using Skyblivion.OBSLexicalParser.TES5.AST.Code;
-using Skyblivion.OBSLexicalParser.TES5.AST.Object;
 using Skyblivion.OBSLexicalParser.TES5.AST.Property;
-using Skyblivion.OBSLexicalParser.TES5.AST.Scope;
 using Skyblivion.OBSLexicalParser.TES5.Context;
-using Skyblivion.OBSLexicalParser.TES5.Exceptions;
+using Skyblivion.OBSLexicalParser.TES5.Types;
 
 namespace Skyblivion.OBSLexicalParser.TES5.Factory.Functions
 {
-    class GetActionRefFactory : IFunctionFactory
+    class GetActionRefFactory : GetContainerOrGetActionRefFactory
     {
-        public GetActionRefFactory() { }
+        public GetActionRefFactory()
+            : base(TES5LocalVariableParameterMeaning.ACTIVATOR, LastActionRefProperty)
+        { }
 
-        public ITES5CodeChunk ConvertFunction(ITES5Referencer calledOn, TES4Function function, TES5CodeScope codeScope, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope)
-        {
-            TES5SignatureParameter? activatorParameter = codeScope.TryGetFunctionParameterByMeaning(TES5LocalVariableParameterMeaning.ACTIVATOR);
-            if (activatorParameter == null)
-            {
-                throw new ConversionException("getActionRef could not be converted since it was used in a non-activator scope.", expected: true);
-            }
-            return TES5ReferenceFactory.CreateReferenceToVariableOrProperty(activatorParameter);
-        }
+        public static readonly TES5Property LastActionRefProperty = new TES5Property("LastActionRef", TES5BasicType.T_OBJECTREFERENCE, null, null, null, variable: true);
     }
 }

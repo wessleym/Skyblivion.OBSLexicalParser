@@ -29,7 +29,7 @@ namespace Skyblivion.OBSLexicalParser.TES4.Parsers
 #if NEWBT
                 .Is("ScriptHeader").Call((TES4ScriptHeader header) =>//WTM:  Change:  I added this section to allow for a few more scripts to be parsed (scripts that are just a header).
                 {
-                    return new TES4Script(header, null, null);
+                    return new TES4Script(header, [], []);
                 })
 #endif
                 ;

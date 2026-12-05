@@ -1,5 +1,4 @@
 using Skyblivion.OBSLexicalParser.TES5.Types;
-using System;
 
 namespace Skyblivion.OBSLexicalParser.TES5.Factory
 {
@@ -16,20 +15,11 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
             TES5BasicType? basicTypeFromName = TES5BasicType.GetFirstOrNullCaseInsensitive(typeName);
             return basicTypeFromName;
         }
-        private static ITES5Type MemberByValue(string typeName, Func<TES5BasicType> basicTypeFunc)
+        public static ITES5Type MemberByValue(string typeName, TES5BasicType basicType, bool allowNativeTypeInference = true)
         {
             ITES5Type? typeByName = MemberByValue(typeName);
             if (typeByName != null) { return typeByName; }
-            TES5BasicType customTypeBase = basicTypeFunc();
-            return new TES5CustomType(typeName, TES4Prefix, customTypeBase);
-        }
-        /*
-        * @param memberByValue string Type to be created.
-        * @param basicType TES5BasicType You might override the basic type for this custom type created.
-        */
-        public static ITES5Type MemberByValue(string typeName, TES5BasicType basicType)
-        {
-            return MemberByValue(typeName, () => basicType);
+            return new TES5CustomType(typeName, TES4Prefix, basicType, allowNativeTypeInference);
         }
     }
 }

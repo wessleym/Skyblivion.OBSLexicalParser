@@ -5,16 +5,14 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Value.Primitive
 {
     class TES5Float : TES5IntegerOrFloat
     {
-        public float Value { get; }
         public TES5Float(float value)
-        {
-            this.Value = value;
-        }
+            : base(value)
+        { }
 
-        public override string OutputSingle => Value.ToString(CultureInfo.InvariantCulture);
+        public override string OutputSingle => FloatValue.ToString(CultureInfo.InvariantCulture);
 
         public override ITES5Type TES5Type => TES5BasicType.T_FLOAT;
 
-        public override int ConvertedIntValue => (int)Value;
+        public override int ConvertedIntValue => (int)FloatValue;
     }
 }

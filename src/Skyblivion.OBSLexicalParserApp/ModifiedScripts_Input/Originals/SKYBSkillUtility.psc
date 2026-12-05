@@ -1,4 +1,4 @@
-scriptname SKYBSkillUtility Hidden
+ScriptName SKYBSkillUtility Hidden
 
 ;int mode:
 ;0 = XP

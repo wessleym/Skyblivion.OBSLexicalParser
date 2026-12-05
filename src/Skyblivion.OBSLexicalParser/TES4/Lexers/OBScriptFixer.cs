@@ -524,9 +524,28 @@ Float NewScale");
             {
                 str = str.Replace("PlayerRef.AddItem Gold001 300", "Player.AddItem Gold001 300");
             }
-            else if (str.Contains("If GetIsCurrentPackage SESheogorathWander1 == 1 || GetIsCurrentPackage SESheogorathWander2 == 1 || SESheogorathWander3 == 1"))//sesheogorathscript
+            else if (str.StartsWith("scriptname SESheogorathScript"))
             {
                 str = str.Replace("If GetIsCurrentPackage SESheogorathWander1 == 1 || GetIsCurrentPackage SESheogorathWander2 == 1 || SESheogorathWander3 == 1", "If GetIsCurrentPackage SESheogorathWander1 == 1 || GetIsCurrentPackage SESheogorathWander2 == 1 || GetIsCurrentPackage SESheogorathWander3 == 1");
+            }
+            else if (str.Contains("ScriptName MGBloodwormHelmScript"))//MGBloodwormHelmScript05, 10, 15, 20, 25
+            {
+                str = str
+                    .Replace("\r\naddspell MG15BloodWormHelm", "\r\nplayer.addspell MG15BloodWormHelm")
+                    .Replace("\r\nremovespell MG15BloodWormHelm", "\r\nplayer.removespell MG15BloodWormHelm")
+                    ;
+            }
+            else if (str.StartsWith("scn SE11bStandingStoneScript"))
+            {
+                str = str.Replace("\r\n\t\t\t\t\t\tsetAlert 1\r\n", "\r\n\t\t\t\t\t\tSE11DopplegangerRef.setAlert 1\r\n");
+            }
+            else if (str.StartsWith("scn TrapHungerStatue05SCRIPT"))
+            {
+                str = str.Replace("if isActionRef player == 0 && timer <= 0", "if isActionRef player == 0");//timer was not declared in the original script.
+            }
+            else if (str.StartsWith("scriptname SE08AllyMainScript"))
+            {
+                str = str.Replace("\t\t\t\t\tEquipItem SE08GoldenSaintArrow 30\r\n", "\t\t\t\t\tEquipItem SE08GoldenSaintArrow\r\n");
             }
             return str.Trim() + "\r\n";
         }

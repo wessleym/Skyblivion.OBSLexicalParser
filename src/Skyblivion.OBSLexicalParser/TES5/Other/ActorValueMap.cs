@@ -1,5 +1,4 @@
-﻿using Skyblivion.OBSLexicalParser.Builds;
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Skyblivion.OBSLexicalParser.TES5.Other

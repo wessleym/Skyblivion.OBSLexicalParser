@@ -6,14 +6,14 @@ namespace Skyblivion.OBSLexicalParser.TES5.Context
 {
     static class TypeMapper//WTM:  Change:  Added
     {
-        public static TES5BasicType GetTES5BasicType(ESRecordType recordType)
+        public static TES5BasicType? GetTES5BasicTypeOrNull(ESRecordType recordType)
         {
             //For information about record types:  https://en.uesp.net/wiki/Tes4Mod:Mod_File_Format
             if (recordType == ESRecordType.ACHR) { return TES5BasicType.T_ACTOR; }//Placed NPC_
             if (recordType == TES4RecordType.ACRE) { return TES5BasicType.T_ACTOR; }//Placed CREA
             if (recordType == ESRecordType.ACTI) { return TES5BasicType.T_ACTIVATOR; }
             if (recordType == ESRecordType.ALCH) { return TES5BasicType.T_POTION; }
-            if (recordType == ESRecordType.APPA) { return TES5BasicType.T_APPARATUS; }
+            if (recordType == ESRecordType.APPA) { return TES5BasicType.T_MISCOBJECT; }//Skyblivion.esm doesn't use TES5BasicType.T_APPARATUS for these.
             if (recordType == ESRecordType.AMMO) { return TES5BasicType.T_AMMO; }
             if (recordType == ESRecordType.ARMO) { return TES5BasicType.T_ARMOR; }
             if (recordType == ESRecordType.BOOK) { return TES5BasicType.T_BOOK; }
@@ -38,12 +38,10 @@ namespace Skyblivion.OBSLexicalParser.TES5.Context
             if (recordType == ESRecordType.MGEF) { return TES5BasicType.T_MAGICEFFECT; }
             if (recordType == ESRecordType.MISC) { return TES5BasicType.T_MISCOBJECT; }
             if (recordType == ESRecordType.NPC_) { return TES5BasicType.T_ACTORBASE; }
-            if (recordType == ESRecordType.TREE) { return TES5BasicType.T_FORM; }//Skyrim doesn't have a Tree type.
             if (recordType == ESRecordType.PACK) { return TES5BasicType.T_PACKAGE; }
             if (recordType == ESRecordType.QUST) { return TES5BasicType.T_QUEST; }
             if (recordType == ESRecordType.RACE) { return TES5BasicType.T_RACE; }
             if (recordType == ESRecordType.REFR) { return TES5BasicType.T_OBJECTREFERENCE; }
-            if (recordType == TES4RecordType.SCPT) { return TES5BasicType.T_FORM; }//WTM:  Note:  Apparently only used by TrapHungerStatue05SCRIPT.timer
             if (recordType == ESRecordType.SLGM) { return TES5BasicType.T_SOULGEM; }
             if (recordType == ESRecordType.SOUN) { return TES5BasicType.T_SOUND; }
             if (recordType == ESRecordType.SPEL) { return TES5BasicType.T_SPELL; }
@@ -51,6 +49,13 @@ namespace Skyblivion.OBSLexicalParser.TES5.Context
             if (recordType == ESRecordType.WTHR) { return TES5BasicType.T_WEATHER; }
             if (recordType == ESRecordType.WEAP) { return TES5BasicType.T_WEAPON; }
             if (recordType == ESRecordType.WRLD) { return TES5BasicType.T_WORLDSPACE; }
+            return null;
+        }
+
+        public static TES5BasicType GetTES5BasicType(ESRecordType recordType)
+        {
+            TES5BasicType? type = GetTES5BasicTypeOrNull(recordType);
+            if (type != null) { return type; }
             throw new ArgumentException(nameof(recordType) + " " + recordType.Name + " could not be converted to a " + nameof(TES5BasicType) + ".", nameof(recordType));
         }
     }

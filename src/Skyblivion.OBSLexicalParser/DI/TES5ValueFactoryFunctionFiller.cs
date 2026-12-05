@@ -21,14 +21,14 @@ namespace Skyblivion.OBSLexicalParser.DI
             LogUnknownFunctionWithReplacementFactory logUnknownFunctionWithFalseFactory = new LogUnknownFunctionWithReplacementFactory(logUnknownFunctionFactory, new TES5Bool(false, allowSimplification: false));
             LogUnknownFunctionWithReplacementFactory logUnknownFunctionWithTrueFactory = new LogUnknownFunctionWithReplacementFactory(logUnknownFunctionFactory, new TES5Bool(true, allowSimplification: false));
             LogUnknownFunctionWithReplacementFactory logUnknownFunctionWithFloat0Factory = new LogUnknownFunctionWithReplacementFactory(logUnknownFunctionFactory, new TES5Float(0));
-            NotSupportedFactory notSupportedFactory = new NotSupportedFactory();
             AddOrRemoveItemFactory addOrRemoveItemFactory = new AddOrRemoveItemFactory(valueFactory, objectCallFactory, objectCallArgumentsFactory);
             CellToLocationFinder cellToLocationFinder = new CellToLocationFinder();
             GetSecondsPassedFactory getSecondsPassedFactory = new GetSecondsPassedFactory(objectCallFactory);
+            SpeedMultFactory speedMultFactory = new SpeedMultFactory(objectCallFactory, esmAnalyzer);
             valueFactory.AddFunctionFactory("activate", new ActivateFactory(valueFactory, objectCallFactory));
             valueFactory.AddFunctionFactory("addachievement", logUnknownFunctionFactory);
             valueFactory.AddFunctionFactory("additem", addOrRemoveItemFactory);
-            valueFactory.AddFunctionFactory("addscriptpackage", new AddScriptPackageFactory(referenceFactory, metadataLogService, objectCallFactory));
+            valueFactory.AddFunctionFactory("addscriptpackage", logUnknownFunctionFactory);
             valueFactory.AddFunctionFactory("addspell", defaultFunctionFactory);
             valueFactory.AddFunctionFactory("addtopic", new AddTopicFactory(referenceFactory, objectCallFactory, objectCallArgumentsFactory));
             valueFactory.AddFunctionFactory("autosave", new AutosaveFactory(objectCallFactory));
@@ -53,17 +53,17 @@ namespace Skyblivion.OBSLexicalParser.DI
             valueFactory.AddFunctionFactory("equipitem", defaultFunctionFactory);
             valueFactory.AddFunctionFactory("essentialdeathreload", new EssentialDeathReloadFactory(objectCallFactory));
             valueFactory.AddFunctionFactory("evaluatepackage", defaultFunctionFactory);
-            valueFactory.AddFunctionFactory(["forceactorvalue", "forceav"], new ForceActorValueFactory(valueFactory, objectCallFactory, referenceFactory));
+            valueFactory.AddFunctionFactory(["forceactorvalue", "forceav"], new ForceActorValueFactory(valueFactory, objectCallFactory, referenceFactory, speedMultFactory));
             valueFactory.AddFunctionFactory("forcecloseobliviongate", new CloseOblivionGateFactory(objectCallFactory));
             valueFactory.AddFunctionFactory("forceflee", /*defaultFunctionFactory*//*notSupportedFactory*/logUnknownFunctionFactory);
             valueFactory.AddFunctionFactory(["forceweather", "fw"], new ForceWeatherFactory(objectCallFactory, referenceFactory));
             valueFactory.AddFunctionFactory("getactionref", new GetActionRefFactory());
-            valueFactory.AddFunctionFactory(["getactorvalue", "getav"], new GetActorValueFactory(referenceFactory, objectCallFactory));
+            valueFactory.AddFunctionFactory(["getactorvalue", "getav"], new GetActorValueFactory(referenceFactory, objectCallFactory, speedMultFactory));
             valueFactory.AddFunctionFactory("getamountsoldstolen", new GetAmountSoldStolenFactory(objectCallFactory));
             valueFactory.AddFunctionFactory("getangle", new GetAngleFactory(objectCallFactory, objectCallArgumentsFactory));
             valueFactory.AddFunctionFactory("getarmorrating", new GetArmorRatingFactory(objectCallFactory));//WTM:  Change:  Added (SKSE)
             valueFactory.AddFunctionFactory("getattacked", new RenamedFunctionFactory("IsInCombat", simpleFunctionTranslationFactory));
-            valueFactory.AddFunctionFactory(["getbaseactorvalue", "getbaseav"], new GetBaseActorValueFactory(objectCallFactory, referenceFactory));
+            valueFactory.AddFunctionFactory(["getbaseactorvalue", "getbaseav"], new GetBaseActorValueFactory(objectCallFactory, referenceFactory, speedMultFactory));
             valueFactory.AddFunctionFactory("getbuttonpressed", new GetButtonPressedFactory(referenceFactory));
             valueFactory.AddFunctionFactory("getclothingvalue", new GetClothingValueFactory(objectCallFactory));
             valueFactory.AddFunctionFactory("getcombattarget", defaultFunctionFactory);
@@ -97,7 +97,7 @@ namespace Skyblivion.OBSLexicalParser.DI
             valueFactory.AddFunctionFactory("getiscurrentweather", new GetIsCurrentWeatherFactory(referenceFactory, objectCallFactory));
             valueFactory.AddFunctionFactory("getisid", new GetIsIdFactory(referenceFactory, objectCallFactory));
             valueFactory.AddFunctionFactory("getisplayablerace", new GetIsPlayableRaceFactory(objectCallFactory));
-            valueFactory.AddFunctionFactory("getisplayerbirthsign", notSupportedFactory);
+            valueFactory.AddFunctionFactory("getisplayerbirthsign", logUnknownFunctionWithFalseFactory);
             valueFactory.AddFunctionFactory("getisrace", new GetIsRaceFactory(referenceFactory, objectCallFactory));
             valueFactory.AddFunctionFactory("getisreference", new GetIsReferenceFactory(referenceFactory));
             valueFactory.AddFunctionFactory("getissex", new GetIsSexFactory(objectCallFactory));
@@ -153,10 +153,10 @@ namespace Skyblivion.OBSLexicalParser.DI
             valueFactory.AddFunctionFactory("israining", new IsRainingFactory(objectCallFactory));
             valueFactory.AddFunctionFactory("isridinghorse", new RenamedFunctionFactory("IsOnMount", simpleFunctionTranslationFactory));
             valueFactory.AddFunctionFactory("issneaking", defaultFunctionFactory);
-            valueFactory.AddFunctionFactory("isspelltarget", new IsSpellTargetFactory(referenceFactory, objectCallFactory));
+            valueFactory.AddFunctionFactory("isspelltarget", new IsSpellTargetFactory(referenceFactory, objectCallFactory, objectCallArgumentsFactory, esmAnalyzer));
             valueFactory.AddFunctionFactory("isswimming", defaultFunctionFactory);
             valueFactory.AddFunctionFactory("istalking", new RenamedFunctionFactory("IsInDialogueWithPlayer", simpleFunctionTranslationFactory));
-            valueFactory.AddFunctionFactory("istimepassing", logUnknownFunctionWithTrueFactory);//WTM:  Note:  This is said to always return true:  https://www.creationkit.com/index.php?title=IsTimePassing
+            valueFactory.AddFunctionFactory("istimepassing", logUnknownFunctionWithFalseFactory);//WTM:  Note:  Since this is only called from within MenuMode blocks in Oblivion, returning false yields the best results.
             valueFactory.AddFunctionFactory("isweaponout", new RenamedFunctionFactory("IsWeaponDrawn", simpleFunctionTranslationFactory));
             valueFactory.AddFunctionFactory("isxbox", logUnknownFunctionWithFalseFactory);
             valueFactory.AddFunctionFactory("kill", defaultFunctionFactory);
@@ -165,7 +165,7 @@ namespace Skyblivion.OBSLexicalParser.DI
             valueFactory.AddFunctionFactory("menumode", new MenuModeFactory(objectCallFactory));
             valueFactory.AddFunctionFactory("messagebox", new MessageBoxFactory(objectCallFactory, objectCallArgumentsFactory, referenceFactory, metadataLogService));
             valueFactory.AddFunctionFactory("message", new MessageFactory(valueFactory, objectCallFactory));
-            valueFactory.AddFunctionFactory(["modactorvalue", "modav"], new ModActorValueFactory(referenceFactory, valueFactory, objectCallFactory));
+            valueFactory.AddFunctionFactory(["modactorvalue", "modav"], new ModActorValueFactory(referenceFactory, valueFactory, objectCallFactory, speedMultFactory));
             valueFactory.AddFunctionFactory("modamountsoldstolen", new ModAmountSoldStolenFactory(objectCallFactory, objectCallArgumentsFactory));//WTM:  Change:  Added
             valueFactory.AddFunctionFactory("modcrimegold", new ModCrimeGoldFactory(referenceFactory, objectCallFactory, objectCallArgumentsFactory));
             valueFactory.AddFunctionFactory("moddisposition", new ModDispositionFactory(objectCallFactory, objectCallArgumentsFactory, logUnknownFunctionFactory));
@@ -178,7 +178,7 @@ namespace Skyblivion.OBSLexicalParser.DI
             valueFactory.AddFunctionFactory("payfine", new PayFineFactory(objectCallFactory, referenceFactory));
             valueFactory.AddFunctionFactory("payfinethief", new PayFineThiefFactory(objectCallFactory, referenceFactory));//WTM:  Change:  Added
             valueFactory.AddFunctionFactory("pickidle", logUnknownFunctionFactory);
-            valueFactory.AddFunctionFactory("placeatme", defaultFunctionFactory);
+            valueFactory.AddFunctionFactory("placeatme", new PlaceAtMeFactory(objectCallFactory, objectCallArgumentsFactory));
             valueFactory.AddFunctionFactory("playbink", new PlayBinkFactory(objectCallFactory, objectCallArgumentsFactory));//WTM:  Change:  Added
             valueFactory.AddFunctionFactory("playgroup", new PlayGroupFactory(objectCallFactory));
             valueFactory.AddFunctionFactory(["playmagiceffectvisuals", "pme"], logUnknownFunctionFactory);
@@ -203,11 +203,11 @@ namespace Skyblivion.OBSLexicalParser.DI
             valueFactory.AddFunctionFactory("sayto", new SayToFactory(valueFactory, objectCallFactory));
             valueFactory.AddFunctionFactory("say", new SayFactory(valueFactory, objectCallFactory));
             valueFactory.AddFunctionFactory("sendtrespassalarm", new SendTrespassAlarmFactory(objectCallFactory, objectCallArgumentsFactory));//WTM:  Change:  Added
-            valueFactory.AddFunctionFactory(["setactoralpha", "saa"], new SetActorAlphaFactory(valueFactory, objectCallFactory));
+            valueFactory.AddFunctionFactory(["setactoralpha", "saa"], new SetActorAlphaFactory(valueFactory, objectCallFactory, logUnknownFunctionFactory));
             valueFactory.AddFunctionFactory("setactorfullname", new SetActorFullNameFactory(objectCallFactory, objectCallArgumentsFactory));//WTM:  Change:  Added
             valueFactory.AddFunctionFactory("setactorrefraction", logUnknownFunctionFactory);
             valueFactory.AddFunctionFactory("setactorsai", new RenamedFunctionFactory("EnableAI", simpleFunctionTranslationFactory));
-            valueFactory.AddFunctionFactory(["setactorvalue", "setav"], new SetActorValueFactory(valueFactory, objectCallFactory, referenceFactory));
+            valueFactory.AddFunctionFactory(["setactorvalue", "setav"], new SetActorValueFactory(valueFactory, objectCallFactory, referenceFactory, speedMultFactory));
             valueFactory.AddFunctionFactory("setalert", new SetAlertFactory(objectCallFactory, objectCallArgumentsFactory));
             valueFactory.AddFunctionFactory("setallreachable", logUnknownFunctionFactory);
             valueFactory.AddFunctionFactory("setallvisible", logUnknownFunctionFactory);
@@ -280,7 +280,7 @@ namespace Skyblivion.OBSLexicalParser.DI
             valueFactory.AddFunctionFactory("evp", new RenamedFunctionFactory("EvaluatePackage", simpleFunctionTranslationFactory));
             valueFactory.AddFunctionFactory("getiscreature", new GetIsCreatureFactory(objectCallFactory));//WTM:  Change:  This previously used IsActorFactory.
             valueFactory.AddFunctionFactory("isactordetected", new RenamedFunctionFactory("IsInCombat", simpleFunctionTranslationFactory));
-            valueFactory.AddFunctionFactory("modpcskill", new ModActorValueFactory(referenceFactory, valueFactory, objectCallFactory));
+            valueFactory.AddFunctionFactory("modpcskill", new ModActorValueFactory(referenceFactory, valueFactory, objectCallFactory, speedMultFactory));
             valueFactory.AddFunctionFactory("scripteffectelapsedseconds", getSecondsPassedFactory);
         }
     }
