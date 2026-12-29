@@ -63,5 +63,10 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Code
         public IEnumerable<string> Output => this.values.SelectMany(v => v.Output);
 
         public ITES5Type TES5Type => throw new NotImplementedException();//Required for ITES5ValueCodeChunk
+
+        public void Remove(ITES5CodeChunk codeChunk)
+        {
+            values.Remove(codeChunk);
+        }
     }
 }

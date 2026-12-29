@@ -51,8 +51,7 @@ namespace Skyblivion.OBSLexicalParser.Builds.TIF
                         TES5GlobalScope globalScope = new TES5GlobalScope(scriptHeader);
                         TES5FunctionScope functionScope = new TES5FunctionScope(fragment0Name);
                         functionScope.AddParameter(new TES5SignatureParameter("akSpeakerRef", TES5BasicType.T_OBJECTREFERENCE, true));
-                        TES5LocalScope localScope = new TES5LocalScope(functionScope);
-                        TES5CodeScope codeScope = TES5CodeScopeFactory.CreateCodeScope(localScope);
+                        TES5CodeScope codeScope = TES5CodeScopeFactory.CreateCodeScopeRoot(functionScope);
                         fragment0 = new TES5FunctionCodeBlock(functionScope, codeScope, TES5VoidType.Instance, false, true);
                         ITES5CodeBlock[] blocks = new ITES5CodeBlock[] { fragment0 };
                         infoTIF = new TES5Script(globalScope, blocks, true);

@@ -241,6 +241,7 @@ namespace Skyblivion.OBSLexicalParser.Builds
             //2026-11-24: fileNamesWithMatchingOldContent.Count = 4333
             //2026-11-27: fileNamesWithMatchingOldContent.Count = 4383
             //2026-12-01: fileNamesWithMatchingOldContent.Count = 4380
+            //2026-12-28: fileNamesWithMatchingOldContent.Count = 4368
             Console.WriteLine(fileNamesWithMatchingOldContent.Count + " old files matched current files.");
             Console.WriteLine("Of those, " + fileNamesWithNonMatchingNewContent.Count + " new files differ from current files.");
             return (fileNamesWithMatchingOldContent, fileNamesWithNonMatchingNewContent);

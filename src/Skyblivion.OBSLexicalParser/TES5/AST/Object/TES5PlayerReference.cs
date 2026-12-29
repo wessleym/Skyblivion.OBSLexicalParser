@@ -1,7 +1,9 @@
+using Skyblivion.OBSLexicalParser.Builds;
 using Skyblivion.OBSLexicalParser.TES5.AST.Property;
 using Skyblivion.OBSLexicalParser.TES5.Types;
 using System;
 using System.Collections.Generic;
+using System.Xml.Linq;
 
 namespace Skyblivion.OBSLexicalParser.TES5.AST.Object
 {
@@ -9,15 +11,13 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Object
     {
         public TES5PlayerReference() { }
 
-        private const string playerName = "player";
-
         public const string PlayerRefName = "PlayerRef";
 
         public string OutputSingle => PlayerRefName;
 
         public IEnumerable<string> Output => [OutputSingle];
 
-        public string Name => playerName;
+        public string Name => PlayerRefName;
 
         public ITES5VariableOrProperty? ReferencesTo => null;
 
@@ -29,7 +29,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Object
 
         public static bool EqualsPlayer(string name)
         {
-            return name.Equals(playerName, StringComparison.OrdinalIgnoreCase);
+            return name.Equals("player", StringComparison.OrdinalIgnoreCase) || name.Equals(PlayerRefName, StringComparison.OrdinalIgnoreCase);
         }
         public static bool EqualsPlayer(ITES5Referencer referencer)
         {

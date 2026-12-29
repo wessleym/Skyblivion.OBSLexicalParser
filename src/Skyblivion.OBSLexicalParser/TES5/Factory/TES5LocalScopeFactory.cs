@@ -9,7 +9,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
             return new TES5LocalScope(functionScope);
         }
 
-        public static TES5LocalScope CreateRecursiveScope(TES5LocalScope parentScope)
+        public static TES5LocalScope CreateChildScope(TES5LocalScope parentScope)
         {
             return new TES5LocalScope(parentScope.FunctionScope, parentScope);
         }

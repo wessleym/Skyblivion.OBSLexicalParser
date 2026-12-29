@@ -19,7 +19,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Property
         private readonly ITES5Type originalPropertyType;
         public string? ReferenceEDID { get; }
         public bool IsPlayerRef { get; }
-        public bool Conditional { get; }
+        public bool Conditional { get; set; }
         private TES5ScriptHeader? trackedScript;
         public Nullable<int> TES4FormID { get; }
         private readonly Nullable<int> tes5FormID;

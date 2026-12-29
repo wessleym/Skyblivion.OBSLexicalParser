@@ -1,6 +1,5 @@
 using Skyblivion.OBSLexicalParser.Builds;
 using Skyblivion.OBSLexicalParser.TES4.AST.Block;
-using Skyblivion.OBSLexicalParser.TES4.AST.Value.FunctionCall;
 using Skyblivion.OBSLexicalParser.TES5.AST.Block;
 using Skyblivion.OBSLexicalParser.TES5.AST.Code;
 using Skyblivion.OBSLexicalParser.TES5.AST.Code.Branch;
@@ -14,7 +13,6 @@ using Skyblivion.OBSLexicalParser.TES5.AST.Value.Primitive;
 using Skyblivion.OBSLexicalParser.TES5.Context;
 using Skyblivion.OBSLexicalParser.TES5.Exceptions;
 using Skyblivion.OBSLexicalParser.TES5.Factory;
-using Skyblivion.OBSLexicalParser.TES5.Factory.Functions;
 using Skyblivion.OBSLexicalParser.TES5.Types;
 using System;
 using System.Collections.Generic;
@@ -34,6 +32,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
 
         public TES5CodeScope Modify(TES4CodeBlock block, List<ITES5CodeBlock> blockList, TES5FunctionScope blockFunctionScope, TES5CodeScope codeScope, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope)
         {
+            TES5CodeScope? returnCodeScope = null;
             //https://cs.elderscrolls.com/index.php?title=Begin
             //WTM:  Change:  Added:  I reorganized this method and forced each event to account for the first Oblivion parameter.
             bool accountedForParameter = false;
@@ -62,8 +61,8 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
 
                 case "menumode":
                     {
-                        ITES5Value menuComparisonExpression = GetMenuComparisonExpression(block.BlockParameterList.Count > 0 ? int.Parse(block.BlockParameterList[0].BlockParameter) : null, codeScope, globalScope);
-                        codeScope = SetUpIfElseChain(blockFunctionScope, codeScope, menuComparisonExpression);
+                        ITES5Value menuComparisonExpression = GetMenuComparisonExpression(block.BlockParameterList.Count > 0 ? int.Parse(block.BlockParameterList[0].BlockParameter) : null);
+                        returnCodeScope = SetUpIfElseChain(blockFunctionScope, menuComparisonExpression, codeScope);
                         accountedForParameter = true;//Skyrim handles menus differently than Oblivion's MenuType.
                         break;
                     }
@@ -77,7 +76,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
                         //WTM:  Change:  Added:  The following scripts erroneously add a parameter to their OnActivate block:
                         //MS11BradonCorpse, SE01WaitingRoomScript, SE02LoveLetterScript, SE08Xeddefen03DoorSCRIPT, SE08Xeddefen05DoorSCRIPT, SE32TombEpitaph01SCRIPT, SEHillofSuicidesSCRIPT, SEXidPuzButton1, SEXidPuzButton2, SEXidPuzButton3, SEXidPuzButton4, SEXidPuzButtonSCRIPT, SEXidPuzHungerSCRIPT, XPEbroccaCrematorySCRIPT
                         //But OnActivate does not take a parameter.  I'm trying to use the author's intended parameter instead of just ignoring it.
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akActivateRef", globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akActivateRef", globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
@@ -85,24 +84,44 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
 
                 case "onactorequip":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, TES5LocalVariableParameterMeaning.CONTAINER, globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, TES5LocalVariableParameterMeaning.CONTAINER, globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
 
                 case "onadd":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akNewContainer", globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akNewContainer", globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
 
                 case "onalarm":
                     {
-                        //@INCONSISTENCE - We don't account for CrimeType or Criminal.
+                        TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeChild(codeScope.LocalScope);
+                        newCodeScope.LocalScope.ParentScope = codeScope.LocalScope;
+                        TES5Property isAlarmedProperty = TES5PropertyFactory.ConstructWithoutFormID("isAlarmed", TES5BasicType.T_BOOL, null);
+                        isAlarmedProperty.Conditional = false;
+                        TES5Reference isAlarmedReference = TES5ReferenceFactory.CreateReferenceToVariableOrProperty(isAlarmedProperty);
+                        TES5Reference wasAlarmedReference;
+                        if (globalScope.AddPropertyIfNotExists(isAlarmedProperty))
+                        {
+                            wasAlarmedReference = TES5LocalVariableFactory.CreateWithInitializationAndAddToCodeScope(TES5BasicType.T_BOOL, "wasAlarmed", isAlarmedReference, newCodeScope);
+                            newCodeScope.AddChunk(TES5VariableAssignationFactory.CreateAssignation(isAlarmedReference, this.objectCallFactory.CreateObjectCall(TES5ReferenceFactory.CreateReferenceToSelf(globalScope), "IsAlarmed")));
+                            newCodeScope.AddChunk(this.objectCallFactory.CreateRegisterForSingleUpdate(newCodeScope, globalScope));
+                        }
+                        else
+                        {
+                            wasAlarmedReference = TES5ReferenceFactory.CreateReferenceToVariableOrProperty(TES5LocalVariableFactory.Create(TES5BasicType.T_BOOL, "wasAlarmed"));
+                        }
+                        CreateAndAddIfElseChain(newCodeScope, TES5ExpressionFactory.CreateLogicalExpression
+                        (
+                            TES5ExpressionFactory.CreateTrueBooleanExpression(isAlarmedReference),
+                            TES5LogicalExpressionOperator.OPERATOR_AND,
+                            TES5ExpressionFactory.CreateFalseBooleanExpression(wasAlarmedReference)
+                        ), codeScope);
                         codeScope.AddChunk(this.objectCallFactory.CreateObjectCall(TES5StaticReferenceFactory.Debug, "Trace", new TES5ObjectCallArguments() { new TES5String("This function does not account for OnAlarm's CrimeType or Criminal.") }));
-                        ITES5Value isAlarmed = TES5ExpressionFactory.CreateTrueBooleanExpression(this.objectCallFactory.CreateObjectCall(TES5ReferenceFactory.CreateReferenceToSelf(globalScope), "IsAlarmed"));
-                        codeScope = SetUpIfElseChain(blockFunctionScope, codeScope, isAlarmed);
+                        returnCodeScope = newCodeScope;
                         accountedForParameter = true;
                         break;
                     }
@@ -146,14 +165,14 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
 
                 case "ondeath":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akKiller", globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akKiller", globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
 
                 case "ondrop":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akOldContainer", globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akOldContainer", globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
@@ -161,14 +180,14 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
                 case "onequip":
                 case "onunequip":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akActor", globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akActor", globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
 
                 case "onhit":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akAggressor", globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akAggressor", globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
@@ -187,15 +206,15 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
                                 TES5Reference akProjectile = TES5ReferenceFactory.CreateReferenceToVariableOrProperty(localScope.FunctionScope.GetParameter("akProjectile"));
                                 TES5IfElseChain ifElseChain = TES5IfElseFactory.CreateIfElseChain(new TES5ComparisonExpression(akProjectile, TES5ComparisonExpressionOperator.OPERATOR_EQUAL, objectCallFactory.CreateObjectCall(hitWithCriteria, "GetProjectile")), codeScope);
                                 onHitBlock.AddChunk(ifElseChain);
-                                codeScope = onHitBlock.CodeScope;
+                                returnCodeScope = onHitBlock.CodeScope;
                             }
                             else
                             {
+                                TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeChild(codeScope.LocalScope);
                                 TES5Reference akSource = TES5ReferenceFactory.CreateReferenceToVariableOrProperty(localScope.FunctionScope.GetParameter("akSource"));
                                 TES5ComparisonExpression hitWithEqualsSource = TES5ExpressionFactory.CreateComparisonExpression(akSource, TES5ComparisonExpressionOperator.OPERATOR_EQUAL, hitWithCriteria);
-                                TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeRoot(blockFunctionScope);
                                 newCodeScope.AddChunk(TES5IfElseFactory.CreateIfElseChain(hitWithEqualsSource, codeScope));
-                                codeScope = newCodeScope;
+                                returnCodeScope = newCodeScope;
                             }
                         }
                         accountedForParameter = true;
@@ -204,14 +223,14 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
 
                 case "onmagiceffecthit":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akEffect", globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akEffect", globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
 
                 case "onpackagestart":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akNewPackage", globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akNewPackage", globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
@@ -220,28 +239,43 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
                 case "onpackagedone":
                 case "onpackageend":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akOldPackage", globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akOldPackage", globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
 
                 case "onsell":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akSeller", globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akSeller", globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
 
                 case "onstartcombat":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akTarget", globalScope, multipleScriptsScope);
+                        TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeChild(codeScope.LocalScope);
+                        TES5Reference lastCombatStateReference = globalScope.AddPropertyWithUniqueName("lastCombatState", TES5BasicType.T_INT);
+                        TES5Reference lastCombatStateOld = TES5LocalVariableFactory.CreateWithInitializationAndAddToCodeScope(TES5BasicType.T_INT, "lastCombatStateOld", lastCombatStateReference, newCodeScope);
+                        TES5Reference combatStateReference = TES5ReferenceFactory.CreateReferenceToVariableOrProperty(newCodeScope.LocalScope.GetVariableOrParameter("aeCombatState"));
+                        newCodeScope.AddChunk(TES5VariableAssignationFactory.CreateAssignation(lastCombatStateReference, combatStateReference));
+                        TES5IfElseChain ifElseChain = TES5IfElseFactory.CreateIfElseChain
+                        (
+                            TES5ExpressionFactory.CreateLogicalExpression
+                            (
+                                TES5ExpressionFactory.CreateComparisonExpression(combatStateReference, TES5ComparisonExpressionOperator.OPERATOR_EQUAL, new TES5Integer(1)),
+                                TES5LogicalExpressionOperator.OPERATOR_AND,
+                                TES5ExpressionFactory.CreateComparisonExpression(lastCombatStateOld, TES5ComparisonExpressionOperator.OPERATOR_EQUAL, new TES5Integer(0))
+                            ), SetUpIfElseChain(block, codeScope, blockFunctionScope, "akTarget", globalScope, multipleScriptsScope)
+                        );
+                        newCodeScope.AddChunk(ifElseChain);
+                        returnCodeScope = newCodeScope;
                         accountedForParameter = true;
                         break;
                     }
 
                 case "ontrigger":
                     {
-                        codeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akActivateRef", globalScope, multipleScriptsScope);
+                        returnCodeScope = SetUpIfElseChain(block, codeScope, blockFunctionScope, "akActivateRef", globalScope, multipleScriptsScope);
                         accountedForParameter = true;
                         break;
                     }
@@ -250,10 +284,10 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
                     {
                         TES5LocalScope localScope = codeScope.LocalScope;
                         ITES5VariableOrProperty activator = localScope.GetVariableWithMeaning(TES5LocalVariableParameterMeaning.ACTIVATOR);
-                        TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeRoot(blockFunctionScope);
+                        TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeChild(codeScope.LocalScope);
                         TES5Reference referenceToCastedVariable = TES5LocalVariableFactory.CreateWithInitializationAndAddToCodeScope(TES5BasicType.T_ACTOR, "akAsActor", activator, newCodeScope);
                         TES5ComparisonExpression expression = TES5ExpressionFactory.CreateComparisonExpression(referenceToCastedVariable, TES5ComparisonExpressionOperator.OPERATOR_NOT_EQUAL, new TES5None());
-                        TES5CodeScope outerBranchCode = TES5CodeScopeFactory.CreateCodeScopeRoot(blockFunctionScope);
+                        TES5CodeScope outerBranchCode = TES5CodeScopeFactory.CreateCodeScopeChild(newCodeScope.LocalScope);
                         outerBranchCode.LocalScope.CopyVariablesFrom(localScope);
                         var firstParameter = block.BlockParameterList.FirstOrDefault();
                         if (firstParameter != null)
@@ -267,7 +301,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
                             outerBranchCode.AddChunks(codeScope.CodeChunks);
                         }
                         newCodeScope.AddChunk(TES5IfElseFactory.CreateIfElseChain(expression, outerBranchCode));
-                        codeScope = newCodeScope;
+                        returnCodeScope = newCodeScope;
                         accountedForParameter = true;
                         break;
                     }
@@ -293,17 +327,20 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
                     throw new ConversionException("Parameter not accounted for in " + block.BlockType + ":  " + firstParameter.BlockParameter);
                 }
             }
-            return codeScope;
+            if (returnCodeScope == null) { returnCodeScope = codeScope; }
+            return returnCodeScope;
         }
 
-        private static TES5CodeScope SetUpIfElseChain(TES5FunctionScope blockFunctionScope, TES5CodeScope codeScope, ITES5Value expression)
+        private static void CreateAndAddIfElseChain(TES5CodeScope outerCodeScope, ITES5Value expression, TES5CodeScope innerCodeScope)
         {
-            TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeRoot(blockFunctionScope);
-            //TES5CodeScope outerBranchCode = PHPFunction.Deserialize<TES5CodeScope>(PHPFunction.Serialize(newBlock.CodeScope));//WTM:  Change:  Why serialize and then deserialize?
-            TES5CodeScope outerBranchCode = codeScope;
-            outerBranchCode.LocalScope.ParentScope = newCodeScope.LocalScope;
-            newCodeScope.AddChunk(TES5IfElseFactory.CreateIfElseChain(expression, outerBranchCode));
-            return newCodeScope;
+            outerCodeScope.AddChunk(TES5IfElseFactory.CreateIfElseChain(expression, innerCodeScope));
+        }
+        private static TES5CodeScope SetUpIfElseChain(TES5FunctionScope blockFunctionScope, ITES5Value expression, TES5CodeScope innerCodeScope)
+        {
+            TES5CodeScope outerCodeScope = TES5CodeScopeFactory.CreateCodeScopeChild(innerCodeScope.LocalScope);
+            innerCodeScope.LocalScope.ParentScope = outerCodeScope.LocalScope;
+            CreateAndAddIfElseChain(outerCodeScope, expression, innerCodeScope);
+            return outerCodeScope;
         }
         private TES5CodeScope SetUpIfElseChain(TES4CodeBlock block, TES5CodeScope codeScope, TES5FunctionScope blockFunctionScope, ITES5VariableOrProperty variable, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope)
         {
@@ -316,7 +353,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
             TES5LocalScope localScope = codeScope.LocalScope;
             ITES5Referencer firstVariableReference = this.referenceFactory.CreateReadReference(firstParameter.BlockParameter, globalScope, multipleScriptsScope, localScope);
             TES5ComparisonExpression expression = TES5ExpressionFactory.CreateComparisonExpression(variableReference, TES5ComparisonExpressionOperator.OPERATOR_EQUAL, firstVariableReference);
-            return SetUpIfElseChain(blockFunctionScope, codeScope, expression);
+            return SetUpIfElseChain(blockFunctionScope, expression, codeScope);
         }
         private TES5CodeScope SetUpIfElseChain(TES4CodeBlock block, TES5CodeScope codeScope, TES5FunctionScope blockFunctionScope, string variable, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope)
         {
@@ -327,7 +364,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Converter
             return SetUpIfElseChain(block, codeScope, blockFunctionScope, codeScope.LocalScope.GetVariableWithMeaning(meaning), globalScope, multipleScriptsScope);
         }
 
-        private ITES5Value GetMenuComparisonExpression(Nullable<int> menuModeArgument, TES5CodeScope codeScope, TES5GlobalScope globalScope)
+        private ITES5Value GetMenuComparisonExpression(Nullable<int> menuModeArgument)
         {
             if (menuModeArgument == null)
             {

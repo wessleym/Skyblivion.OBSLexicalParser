@@ -16,7 +16,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
         }
         private static TES5IfElseClause CreateIfElseClause(ITES5Value expression, TES5LocalScope parentScope)
         {
-            return CreateIfElseClause(expression, TES5CodeScopeFactory.CreateCodeScopeRecursive(parentScope));
+            return CreateIfElseClause(expression, TES5CodeScopeFactory.CreateCodeScopeChild(parentScope));
         }
 
         private static TES5IfElseChain CreateIfElseChain(TES5IfElseClause ifClause, List<TES5IfElseClause>? elseIfClauses = null, TES5ElseClause? elseClause = null)
@@ -58,7 +58,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
 
         private static TES5ElseClause ConvertElseClause(TES4ElseClause elseClause, TES5CodeScope outerCodeScope, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope, TES5ChainedCodeChunkFactory codeChunkFactory)
         {
-            TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeRecursive(outerCodeScope.LocalScope);
+            TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeChild(outerCodeScope.LocalScope);
             foreach (ITES4CodeChunk codeChunk in elseClause.CodeChunks.Chunks)
             {
                 TES5CodeChunkCollection codeChunks = codeChunkFactory.CreateCodeChunk(codeChunk, newCodeScope, globalScope, multipleScriptsScope);
@@ -73,7 +73,7 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
         private static TES5IfElseClause ConvertIfElseClause(TES4IfElseClause ifElseClause, TES5CodeScope outerCodeScope, TES5GlobalScope globalScope, TES5MultipleScriptsScope multipleScriptsScope, TES5ChainedCodeChunkFactory codeChunkFactory, TES5ValueFactory valueFactory)
         {
             ITES5Value ifCondition = valueFactory.CreateValue(ifElseClause.Condition, outerCodeScope, globalScope, multipleScriptsScope);
-            TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeRecursive(outerCodeScope.LocalScope);
+            TES5CodeScope newCodeScope = TES5CodeScopeFactory.CreateCodeScopeChild(outerCodeScope.LocalScope);
             foreach (ITES4CodeChunk codeChunk in ifElseClause.CodeChunks.Chunks)
             {
                 TES5CodeChunkCollection codeChunks = codeChunkFactory.CreateCodeChunk(codeChunk, newCodeScope, globalScope, multipleScriptsScope);

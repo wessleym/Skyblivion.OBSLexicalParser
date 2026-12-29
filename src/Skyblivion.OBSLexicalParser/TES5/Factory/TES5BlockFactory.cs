@@ -1,5 +1,4 @@
 using Skyblivion.ESReader.Extensions;
-using Skyblivion.OBSLexicalParser.Builds;
 using Skyblivion.OBSLexicalParser.TES4.AST.Block;
 using Skyblivion.OBSLexicalParser.TES4.AST.Code;
 using Skyblivion.OBSLexicalParser.TES5.AST.Block;
@@ -330,10 +329,10 @@ namespace Skyblivion.OBSLexicalParser.TES5.Factory
                     targetEventBlock = targetEventBlockNullable;
                     targetCodeScope = this.initialBlockCodeFactory.AddInitialCode(globalScope, targetEventBlock, blockType);
                 }
-                TES5CodeScope newScope = TES5CodeScopeFactory.CreateCodeScopeRecursive(targetCodeScope.LocalScope);
+                TES5CodeScope newScope = TES5CodeScopeFactory.CreateCodeScopeChild(targetCodeScope.LocalScope);
                 TES5CodeScope convertedCodeScope = this.ConvertTES4CodeChunksToTES5CodeScope(chunks, newScope, globalScope, multipleScriptsScope);
                 if (newScope.CodeChunks.Any)
-                {///Adds Debug.Trace calls from <see cref="Functions.LogUnknownFunctionFactory"/> in 11 files
+                {///Adds Debug.Trace calls from <see cref="LogUnknownFunctionFactory"/> in 11 files
                     convertedCodeScope.CodeChunks.InsertRange(0, newScope.CodeChunks);
                 }
                 TES5CodeScope modifiedCodeScope = this.changesPass.Modify(block, blockList, blockFunctionScope, convertedCodeScope, globalScope, multipleScriptsScope);

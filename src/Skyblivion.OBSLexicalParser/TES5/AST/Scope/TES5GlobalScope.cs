@@ -9,6 +9,7 @@ using Skyblivion.OBSLexicalParser.TES5.Types;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection.Metadata;
 
 namespace Skyblivion.OBSLexicalParser.TES5.AST.Scope
 {
@@ -169,6 +170,20 @@ namespace Skyblivion.OBSLexicalParser.TES5.AST.Scope
                 return 5;
             }
             return 0.4f;
+        }
+
+        public TES5Reference AddPropertyWithUniqueName(string baseName, TES5BasicType type)
+        {
+            string name;
+            for (int i = 0; true; i++)
+            {
+                name = baseName + (i == 0 ? "" : "_" + i);
+                if (TryGetPropertyByName(name) == null) { break; }
+            }
+            TES5Property property = TES5PropertyFactory.ConstructWithoutFormID(name, type, null);
+            property.Conditional = false;
+            AddProperty(property);
+            return TES5ReferenceFactory.CreateReferenceToVariableOrProperty(property);
         }
     }
 }

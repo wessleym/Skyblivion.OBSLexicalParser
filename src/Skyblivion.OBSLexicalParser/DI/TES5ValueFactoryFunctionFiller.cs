@@ -218,7 +218,7 @@ namespace Skyblivion.OBSLexicalParser.DI
             valueFactory.AddFunctionFactory("setclass", logUnknownFunctionFactory);
             valueFactory.AddFunctionFactory("setcombatstyle", new SetCombatStyleFactory(objectCallFactory, objectCallArgumentsFactory, referenceFactory));
             valueFactory.AddFunctionFactory("setcrimegold", new SetCrimeGoldFactory(objectCallFactory, objectCallArgumentsFactory, referenceFactory));
-            valueFactory.AddFunctionFactory("setdestroyed", new RenamedFunctionFactory("BlockActivation", simpleFunctionTranslationFactory));
+            valueFactory.AddFunctionFactory("setdestroyed", new RenamedFunctionFactory("SetDestroyed", simpleFunctionTranslationFactory));
             valueFactory.AddFunctionFactory("setdoordefaultopen", logUnknownFunctionFactory);
             valueFactory.AddFunctionFactory("setessential", new PopCalledRenameActorBaseFunctionFactory("SetEssential", referenceFactory, objectCallFactory, objectCallArgumentsFactory));
             valueFactory.AddFunctionFactory("setfactionrank", defaultFunctionFactory);
